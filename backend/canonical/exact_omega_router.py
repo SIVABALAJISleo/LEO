@@ -584,6 +584,7 @@ class ExactOracleVerifier:
         # Check ULP bound (taking into account dimension-scaled ULP or bit-exactness)
         ulp_bound_met = bool(max_rel_err <= 1e-5 or max_abs_err <= 1e-5)
         exact_parity = bool(max_abs_err <= 1e-5 or max_abs_err == 0.0)
+        contract_parity_met = bool(ulp_bound_met or exact_parity)
 
         out_bytes = computed_output.tobytes()
         sha256_seal = hashlib.sha256(out_bytes).hexdigest()
@@ -605,7 +606,7 @@ class ExactOracleVerifier:
             parity_tier="P2_EXACT_COMPUTATIONAL_PARITY" if exact_parity else "P3_CONTRACT_PARITY",
             raw_hardware_parity_claimed=False,  # Prime Directive D1: Never claimed
             exact_computational_parity=exact_parity,
-            contract_parity_met=True,
+            contract_parity_met=contract_parity_met,
             fidelity_contract="EXACT_MATHEMATICAL_PARITY",
             decision_rule_d2_bypassed=bypassed_via_d2,
             bypass_mechanism=bypass_mechanism,
