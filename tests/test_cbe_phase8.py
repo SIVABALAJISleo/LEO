@@ -113,3 +113,13 @@ def test_cbe_controller_cycle():
     # Static frame should achieve high elimination ratio
     res1 = controller.process_frame(current_frame=frame0, motion_level=0.0)
     assert res1.compute_elimination_ratio >= 0.40
+
+
+def test_workload_controller_deterministic_invariants():
+    # Even under 100% exploration stress, deterministic state invariants hold
+    wc = WorkloadController(exploration_rate=1.0)
+    for _ in range(50):
+        assert wc.select_route("EXACT_REUSE") == "TIER_0_EXACT_REUSE"
+        assert wc.select_route("FULL_RENDER") == "TIER_7_HIGH_FIDELITY_FALLBACK"
+        route = wc.select_route("ADAPTIVE_RECONSTRUCTION")
+        assert route != "TIER_6_RESTIR_SAMPLE_REUSE"

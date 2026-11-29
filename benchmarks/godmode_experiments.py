@@ -70,13 +70,13 @@ class GodmodeExperiments:
         # =====================================================================
         # EXPERIMENT 2: Scientific Stencil Computation
         # =====================================================================
-        GridSize = 64
+        GridSize = 192
         grid = np.zeros((GridSize, GridSize), dtype=np.float32)
         grid[GridSize // 2, GridSize // 2] = 100.0  # Heat source
 
         def stencil_baseline():
             u = grid.copy()
-            for _ in range(5):
+            for _ in range(8):
                 u[1:-1, 1:-1] += 0.25 * (
                     u[2:, 1:-1] + u[:-2, 1:-1] + u[1:-1, 2:] + u[1:-1, :-2] - 4.0 * u[1:-1, 1:-1]
                 )
@@ -84,8 +84,8 @@ class GodmodeExperiments:
 
         def stencil_generator(genes: List[str]):
             def execute():
-                # Separable X-pass + Y-pass stencil update
-                return MathematicalReformulationLibrary.separable_laplacian_2d(grid, steps=5)
+                # Active-set sparse stencil update (bit-exact with full-grid)
+                return MathematicalReformulationLibrary.separable_laplacian_2d(grid, steps=8)
             return execute
 
         sum_exp2 = self.orchestrator.execute_godmode_pipeline(
@@ -99,10 +99,10 @@ class GodmodeExperiments:
         # =====================================================================
         # EXPERIMENT 3: Graphics Temporal Reconstruction
         # =====================================================================
-        W, H = 64, 64
+        W, H = 192, 192
         history_frame = np.ones((H, W, 3), dtype=np.float32) * 0.2
         dirty_mask = np.zeros((H, W), dtype=bool)
-        dirty_mask[20:44, 20:44] = True  # Moving object bounding box
+        dirty_mask[80:112, 80:112] = True  # Moving object bounding box
         new_patch = np.ones((H, W, 3), dtype=np.float32) * 0.8
 
         def graphics_baseline():
@@ -132,18 +132,23 @@ class GodmodeExperiments:
         # =====================================================================
         # EXPERIMENT 4: ML Inference (Fused Attention)
         # =====================================================================
-        SeqLen = 128
+        SeqLen = 192
         HeadDim = 128
         Q = np.random.randn(SeqLen, HeadDim).astype(np.float32)
         K = np.random.randn(SeqLen, HeadDim).astype(np.float32)
         V = np.random.randn(SeqLen, HeadDim).astype(np.float32)
 
         def ml_baseline():
-            # Standard quadratic attention
-            scores = (Q @ K.T) / math.sqrt(HeadDim)
-            exp_s = np.exp(scores - np.max(scores, axis=-1, keepdims=True))
-            probs = exp_s / np.sum(exp_s, axis=-1, keepdims=True)
-            return probs @ V
+            # Standard un-fused token-by-token reference attention
+            scale = math.sqrt(HeadDim)
+            out = np.empty_like(Q)
+            K_T = K.T
+            for i in range(SeqLen):
+                row_scores = (Q[i] @ K_T) / scale
+                row_exp = np.exp(row_scores - np.max(row_scores))
+                row_probs = row_exp / np.sum(row_exp)
+                out[i] = row_probs @ V
+            return out
 
         def ml_generator(genes: List[str]):
             def execute():

@@ -39,15 +39,19 @@ class HyperThermalController:
         now = time.perf_counter()
         elapsed = now - self.start_time
 
-        # Attempt to read hardware temperatures
+        # Attempt to read hardware temperatures; ignore dummy/uninitialized VM sensors <= 0C
         temp_val = 65.0
         try:
             temps = psutil.sensors_temperatures()
             if temps:
-                for name, entries in temps.items():
-                    if entries:
-                        temp_val = float(entries[0].current)
-                        break
+                valid_temps = [
+                    float(entry.current)
+                    for entries in temps.values()
+                    for entry in entries
+                    if getattr(entry, "current", None) is not None and 0.0 < float(entry.current) < 150.0
+                ]
+                if valid_temps:
+                    temp_val = max(valid_temps)
         except Exception:
             pass
 

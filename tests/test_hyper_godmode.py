@@ -263,12 +263,27 @@ def test_mathematical_reformulation_library():
     res_strassen = MathematicalReformulationLibrary.strassen_2x2_submatrix(A, B)
     assert np.allclose(res_strassen, A @ B, atol=1e-5)
 
-    # 3. Separable Laplacian Stencil
+    # 3. Separable / Active-Set Laplacian Stencil (bit-exact vs full-grid on sparse & dense)
     grid = np.zeros((32, 32), dtype=np.float32)
     grid[16, 16] = 50.0
-    res_stencil = MathematicalReformulationLibrary.separable_laplacian_2d(grid, steps=2)
+    res_stencil = MathematicalReformulationLibrary.separable_laplacian_2d(grid, steps=4)
+    ref_u = grid.copy()
+    for _ in range(4):
+        ref_u[1:-1, 1:-1] += 0.25 * (
+            ref_u[2:, 1:-1] + ref_u[:-2, 1:-1] + ref_u[1:-1, 2:] + ref_u[1:-1, :-2] - 4.0 * ref_u[1:-1, 1:-1]
+        )
     assert res_stencil.shape == (32, 32)
     assert res_stencil[16, 16] < 50.0
+    np.testing.assert_array_equal(res_stencil, ref_u)
+
+    dense_grid = np.random.randn(32, 32).astype(np.float32)
+    res_dense = MathematicalReformulationLibrary.separable_laplacian_2d(dense_grid, steps=4)
+    ref_dense = dense_grid.copy()
+    for _ in range(4):
+        ref_dense[1:-1, 1:-1] += 0.25 * (
+            ref_dense[2:, 1:-1] + ref_dense[:-2, 1:-1] + ref_dense[1:-1, 2:] + ref_dense[1:-1, :-2] - 4.0 * ref_dense[1:-1, 1:-1]
+        )
+    np.testing.assert_array_equal(res_dense, ref_dense)
 
     # 4. Temporal Frame Reconstruction
     history = np.zeros((16, 16, 3), dtype=np.float32)

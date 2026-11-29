@@ -75,22 +75,26 @@ class WorkloadController:
         if emergency_mode:
             return "TIER_7_HIGH_FIDELITY_FALLBACK"
 
-        # Epsilon-greedy safe exploration
+        # Honor deterministic state-driven invariants BEFORE bandit exploration:
+        # 1. Exact frame-hash match guarantees SSIM=1.0, 0 FLOPs, 100% elimination.
+        # 2. Cold first frame (no temporal history) requires full native render.
+        if strategy_hint == "EXACT_REUSE":
+            return "TIER_0_EXACT_REUSE"
+        if strategy_hint == "FULL_RENDER":
+            return "TIER_7_HIGH_FIDELITY_FALLBACK"
+
+        # Epsilon-greedy safe exploration over routes supported by CBEController.execute_frame
         if random.random() < self.epsilon:
-            # Safe exploration candidates: exclude worst fallback unless necessary
             candidate = random.choice([
                 "TIER_1_REPROJECTION",
                 "TIER_2_TEMPORAL_SUPER_RES",
                 "TIER_3_ADAPTIVE_RECONSTRUCTION",
                 "TIER_4_SPARSE_RESIDUAL",
-                "TIER_6_RESTIR_SAMPLE_REUSE"
             ])
             return candidate
 
-        # Honor state-driven strategy hints when strongly determined
-        if strategy_hint == "EXACT_REUSE":
-            return "TIER_0_EXACT_REUSE"
-        elif strategy_hint == "TEMPORAL_REPROJECTION":
+        # Remaining state-driven hints when not exploring
+        if strategy_hint == "TEMPORAL_REPROJECTION":
             return "TIER_1_REPROJECTION"
         elif strategy_hint == "SPARSE_RESIDUAL":
             return "TIER_4_SPARSE_RESIDUAL"

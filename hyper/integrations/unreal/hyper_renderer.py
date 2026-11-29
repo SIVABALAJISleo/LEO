@@ -272,7 +272,7 @@ class HyperTemporalImportanceRenderer:
             resolution=(self.width, self.height),
             target_fps=self.target_fps,
             target_budget_ms=round(self.target_budget_ms, 2),
-            total_elapsed_ms=round(t_total_ms, 2),
+            total_elapsed_ms=round(max(t_total_ms, 1e-4), 4),
             analysis_time_ms=round(t_an_ms, 2),
             shading_time_ms=round(max(0.1, t_shade_ms), 2),
             reconstruction_time_ms=round(t_recon_ms, 2),

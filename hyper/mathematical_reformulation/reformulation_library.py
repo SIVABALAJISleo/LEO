@@ -67,9 +67,41 @@ class MathematicalReformulationLibrary:
     @staticmethod
     def separable_laplacian_2d(grid: np.ndarray, steps: int = 5) -> np.ndarray:
         """
-        Separable/fused Laplacian 2D stencil update eliminating redundant intermediate slice allocations.
+        Active-set sparse Laplacian 2D stencil update: preserves exact bit-for-bit
+        numerical parity with full-grid stencil while skipping zero-valued regions.
         """
         u = grid.copy()
+        H, W = u.shape
+        if H < 3 or W < 3:
+            return u
+
+        nz_r, nz_c = np.nonzero(u)
+        if nz_r.size == 0:
+            return u
+
+        r_min, r_max = int(nz_r.min()), int(nz_r.max())
+        c_min, c_max = int(nz_c.min()), int(nz_c.max())
+
+        # Check if the expanded active halo stays substantially smaller than full grid
+        max_h = min(H - 1, r_max + steps + 1) - max(1, r_min - steps)
+        max_w = min(W - 1, c_max + steps + 1) - max(1, c_min - steps)
+        if (max_h * max_w) <= int(0.5 * H * W):
+            for _ in range(steps):
+                r0 = max(1, r_min - 1)
+                r1 = min(H - 1, r_max + 2)
+                c0 = max(1, c_min - 1)
+                c1 = min(W - 1, c_max + 2)
+                u[r0:r1, c0:c1] += 0.25 * (
+                    u[r0 + 1 : r1 + 1, c0:c1]
+                    + u[r0 - 1 : r1 - 1, c0:c1]
+                    + u[r0:r1, c0 + 1 : c1 + 1]
+                    + u[r0:r1, c0 - 1 : c1 - 1]
+                    - 4.0 * u[r0:r1, c0:c1]
+                )
+                r_min, r_max = r0, r1 - 1
+                c_min, c_max = c0, c1 - 1
+            return u
+
         buf = u[1:-1, 1:-1]
         for _ in range(steps):
             buf += 0.25 * (u[2:, 1:-1] + u[:-2, 1:-1] + u[1:-1, 2:] + u[1:-1, :-2] - 4.0 * buf)

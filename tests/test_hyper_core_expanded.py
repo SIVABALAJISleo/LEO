@@ -203,3 +203,18 @@ def test_renderer_and_thermal():
     thermal = HyperThermalController()
     status = thermal.sample_thermal_state()
     assert status.cpu_temp_celsius > 0.0
+
+
+def test_thermal_controller_ignores_zero_dummy_vm_sensors(monkeypatch):
+    import psutil
+    from types import SimpleNamespace
+
+    monkeypatch.setattr(
+        psutil,
+        "sensors_temperatures",
+        lambda: {"acpitz": [SimpleNamespace(label="", current=0.0)]},
+        raising=False,
+    )
+    thermal = HyperThermalController()
+    status = thermal.sample_thermal_state()
+    assert status.cpu_temp_celsius == 65.0
