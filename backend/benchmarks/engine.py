@@ -171,11 +171,12 @@ class BenchmarkEngine:
         
         start = time.time()
         try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent?key={api_key}"
+            url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent"
+            headers = {"x-goog-api-key": api_key, "Content-Type": "application/json"}
             payload = {
                 "contents": [{"parts":[{"text": query}]}]
             }
-            async with session.post(url, json=payload) as resp:
+            async with session.post(url, headers=headers, json=payload) as resp:
                 data = await resp.json()
                 latency = (time.time() - start) * 1000
                 answer = data["candidates"][0]["content"]["parts"][0]["text"] if "candidates" in data else ""
