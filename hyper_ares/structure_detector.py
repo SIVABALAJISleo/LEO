@@ -57,16 +57,18 @@ class StructureDetector:
         sparse_ratio = float(np.sum(zero_mask) / A.size)
         has_sparse = (sparse_ratio > 0.40)
 
-        # 4. Low-Rank Spectrum via Fast Randomized SVD
+        # 4. Low-Rank Spectrum via Randomized SVD with 1 subspace power iteration
         sample_r = min(32, M, K)
         Omega = np.random.randn(K, sample_r).astype(np.float32)
         Y = A @ Omega
-        Q, _ = np.linalg.qr(Y)
+        Q_init, _ = np.linalg.qr(Y)
+        Y_pow = A @ (A.T @ Q_init)
+        Q, _ = np.linalg.qr(Y_pow)
         B_sub = Q.T @ A
         s = np.linalg.svd(B_sub, compute_uv=False)
-        
+
         max_s = float(s[0] + 1e-8)
-        dominant_sv = np.sum(s > (0.05 * max_s))
+        dominant_sv = int(np.sum(s > (0.015 * max_s)))
         decay_rate = float(s[0] / max(1e-6, s[-1])) if len(s) > 1 else 1.0
         has_low_rank = (dominant_sv < (0.5 * min(M, K))) or (decay_rate > 10.0)
 

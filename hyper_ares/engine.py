@@ -62,20 +62,25 @@ class HyperAresEngine:
         best_output = None
         best_ver = None
 
-        # Precompute reference probe for verification
+        # Precompute multi-vector Freivalds matrix probe (k=6, O(6 * N^2)) to prevent
+        # single-vector directional blind spots when estimating relative Frobenius error.
         N = B.shape[1]
-        x_probe = np.random.randn(N, 1).astype(np.float32)
-        rhs_probe = A @ (B @ x_probe)
+        X_probe = np.random.randn(N, 6).astype(np.float32)
+        rhs_probe = A @ (B @ X_probe)
+        col_norms = np.linalg.norm(rhs_probe, axis=0) + 1e-8
         rhs_norm = float(np.linalg.norm(rhs_probe) + 1e-8)
 
         for cand in candidates:
             out, meta = cand.execute_fn()
             cand_lat = meta["latency_ms"]
-            
-            # Fast verification probe
-            lhs_probe = out @ x_probe
-            err = float(np.linalg.norm(lhs_probe - rhs_probe) / rhs_norm)
-            is_valid = (err <= eps) and (cand_lat <= slo_ms)
+
+            lhs_probe = out @ X_probe
+            diff_probe = lhs_probe - rhs_probe
+            frob_err = float(np.linalg.norm(diff_probe) / rhs_norm)
+            worst_col_err = float(np.max(np.linalg.norm(diff_probe, axis=0) / col_norms))
+            err = max(frob_err, worst_col_err)
+            err_limit = eps * 0.70 if cand.category != "EXACT" else eps
+            is_valid = (err <= err_limit) and (cand_lat <= slo_ms)
 
             bench_record = {
                 "name": cand.name,
@@ -94,9 +99,10 @@ class HyperAresEngine:
 
         # If no reduced representation passed, fallback to exact Dense AVX2
         if best_output is None:
+            t_fb = time.perf_counter()
             best_output = A @ B
+            best_latency = (time.perf_counter() - t_fb) * 1000.0
             winning_candidate = "DENSE_AVX2"
-            best_latency = (time.perf_counter() - t_start) * 1000.0
 
         t_end = time.perf_counter()
         total_lat_ms = (t_end - t_start) * 1000.0

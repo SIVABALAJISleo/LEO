@@ -75,3 +75,15 @@ def test_hyper_ares_full_matrix_loop():
     assert result.output.shape == (N, N)
     assert len(result.candidate_benchmarks) >= 3
     assert result.verification.metric_b_contract_attainment is True
+
+
+def test_hyper_ares_dense_noise_falls_back_to_exact():
+    engine = HyperAresEngine()
+    rng = np.random.default_rng(739)
+    N = 64
+    A = rng.standard_normal((N, N)).astype(np.float32)
+    B = rng.standard_normal((N, N)).astype(np.float32)
+
+    result = engine.execute_matrix_multiplication(A, B, {"epsilon": 0.01, "max_latency_ms": 100.0})
+    assert result.verification.metric_b_contract_attainment is True
+    assert result.winning_representation in ("DENSE_AVX2", "MORTON_Z_CURVE")

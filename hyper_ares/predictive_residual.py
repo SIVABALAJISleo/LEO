@@ -60,19 +60,24 @@ class PredictiveResidualEngine:
         t1_res = time.perf_counter()
         res_ms = (t1_res - t0_res) * 1000.0
 
-        # 3. Verification Phase (Randomized Probing)
+        # 3. Verification Phase (Multi-Vector Randomized Probing)
         t0_ver = time.perf_counter()
-        x_probe = np.random.randn(N, 1).astype(np.float32)
-        lhs = Y_out @ x_probe
-        rhs = A @ (B @ x_probe)
-        probe_err = float(np.linalg.norm(lhs - rhs) / (np.linalg.norm(rhs) + 1e-8))
+        X_probe = np.random.randn(N, 6).astype(np.float32)
+        lhs = Y_out @ X_probe
+        rhs = A @ (B @ X_probe)
+        diff_probe = lhs - rhs
+        frob_err = float(np.linalg.norm(diff_probe) / (np.linalg.norm(rhs) + 1e-8))
+        worst_col_err = float(
+            np.max(np.linalg.norm(diff_probe, axis=0) / (np.linalg.norm(rhs, axis=0) + 1e-8))
+        )
+        probe_err = max(frob_err, worst_col_err)
         t1_ver = time.perf_counter()
         ver_ms = (t1_ver - t0_ver) * 1000.0
 
-        # 4. Fallback Phase if probe exceeds tolerance
+        # 4. Fallback Phase if probe exceeds conservative tolerance guard
         t0_fb = time.perf_counter()
         is_fb = False
-        if probe_err > tolerance_epsilon:
+        if probe_err > tolerance_epsilon * 0.75:
             Y_out = A @ B
             is_fb = True
         t1_fb = time.perf_counter()
