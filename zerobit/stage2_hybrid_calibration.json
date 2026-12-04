@@ -1,0 +1,202 @@
+{
+  "stage": "Stage_2_Hybrid_Tuning",
+  "host": "Windows 11 | Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+  "build_info": {
+    "compiler": "precompiled_reuse",
+    "binary": "C:\\Users\\sivab\\OneDrive\\Documents\\HYPER\\zerobit\\leo_zerobit_kernel.dll",
+    "vpshufb_verified_in_disassembly": true
+  },
+  "igpu_available": true,
+  "igpu_device": "Intel(R) UHD Graphics",
+  "persistent_pool_used": true,
+  "zero_copy_cl_map_read": true,
+  "all_shapes_zero_error": true,
+  "calibrations": [
+    {
+      "shape": [
+        4096,
+        4096
+      ],
+      "packed_mb": 4.0,
+      "regime": "L3_RESIDENT",
+      "cpu_only_median_ms": 21.733,
+      "optimal_split": "CPU_6_IGPU_2",
+      "optimal_igpu_tiles": 2,
+      "optimal_median_ms": 1.124,
+      "speedup_hybrid_vs_cpu": 19.339,
+      "max_int_error": 0,
+      "splits_tested": [
+        {
+          "igpu_tiles": 0,
+          "cpu_tiles": 8,
+          "median_ms": 21.733,
+          "max_int_error": 0
+        },
+        {
+          "igpu_tiles": 1,
+          "cpu_tiles": 7,
+          "gpu_rows": 512,
+          "median_ms": 1.285,
+          "max_int_error": 0
+        },
+        {
+          "igpu_tiles": 2,
+          "cpu_tiles": 6,
+          "gpu_rows": 1024,
+          "median_ms": 1.124,
+          "max_int_error": 0
+        },
+        {
+          "igpu_tiles": 4,
+          "cpu_tiles": 4,
+          "gpu_rows": 2048,
+          "median_ms": 1.283,
+          "max_int_error": 0
+        }
+      ]
+    },
+    {
+      "shape": [
+        4096,
+        11008
+      ],
+      "packed_mb": 10.75,
+      "regime": "L3_RESIDENT",
+      "cpu_only_median_ms": 0.484,
+      "optimal_split": "CPU_ONLY",
+      "optimal_igpu_tiles": 0,
+      "optimal_median_ms": 0.484,
+      "speedup_hybrid_vs_cpu": 1.0,
+      "max_int_error": 0,
+      "splits_tested": [
+        {
+          "igpu_tiles": 0,
+          "cpu_tiles": 8,
+          "median_ms": 0.484,
+          "max_int_error": 0
+        },
+        {
+          "igpu_tiles": 1,
+          "cpu_tiles": 7,
+          "gpu_rows": 512,
+          "median_ms": 2.273,
+          "max_int_error": 0
+        },
+        {
+          "igpu_tiles": 2,
+          "cpu_tiles": 6,
+          "gpu_rows": 1024,
+          "median_ms": 2.304,
+          "max_int_error": 0
+        },
+        {
+          "igpu_tiles": 4,
+          "cpu_tiles": 4,
+          "gpu_rows": 2048,
+          "median_ms": 2.339,
+          "max_int_error": 0
+        }
+      ]
+    },
+    {
+      "shape": [
+        8192,
+        8192
+      ],
+      "packed_mb": 16.0,
+      "regime": "BEYOND_L3_DRAM_BOUND",
+      "cpu_only_median_ms": 0.871,
+      "optimal_split": "CPU_ONLY",
+      "optimal_igpu_tiles": 0,
+      "optimal_median_ms": 0.871,
+      "speedup_hybrid_vs_cpu": 1.0,
+      "max_int_error": 0,
+      "splits_tested": [
+        {
+          "igpu_tiles": 0,
+          "cpu_tiles": 16,
+          "median_ms": 0.871,
+          "max_int_error": 0
+        },
+        {
+          "igpu_tiles": 1,
+          "cpu_tiles": 15,
+          "gpu_rows": 512,
+          "median_ms": 1.651,
+          "max_int_error": 0
+        },
+        {
+          "igpu_tiles": 2,
+          "cpu_tiles": 14,
+          "gpu_rows": 1024,
+          "median_ms": 1.78,
+          "max_int_error": 0
+        },
+        {
+          "igpu_tiles": 4,
+          "cpu_tiles": 12,
+          "gpu_rows": 2048,
+          "median_ms": 2.05,
+          "max_int_error": 0
+        },
+        {
+          "igpu_tiles": 8,
+          "cpu_tiles": 8,
+          "gpu_rows": 4096,
+          "median_ms": 1.895,
+          "max_int_error": 0
+        }
+      ]
+    },
+    {
+      "shape": [
+        16384,
+        8192
+      ],
+      "packed_mb": 32.0,
+      "regime": "BEYOND_L3_DRAM_BOUND",
+      "cpu_only_median_ms": 2.393,
+      "optimal_split": "CPU_24_IGPU_8",
+      "optimal_igpu_tiles": 8,
+      "optimal_median_ms": 2.221,
+      "speedup_hybrid_vs_cpu": 1.078,
+      "max_int_error": 0,
+      "splits_tested": [
+        {
+          "igpu_tiles": 0,
+          "cpu_tiles": 32,
+          "median_ms": 2.393,
+          "max_int_error": 0
+        },
+        {
+          "igpu_tiles": 1,
+          "cpu_tiles": 31,
+          "gpu_rows": 512,
+          "median_ms": 2.418,
+          "max_int_error": 0
+        },
+        {
+          "igpu_tiles": 2,
+          "cpu_tiles": 30,
+          "gpu_rows": 1024,
+          "median_ms": 3.328,
+          "max_int_error": 0
+        },
+        {
+          "igpu_tiles": 8,
+          "cpu_tiles": 24,
+          "gpu_rows": 4096,
+          "median_ms": 2.221,
+          "max_int_error": 0
+        },
+        {
+          "igpu_tiles": 16,
+          "cpu_tiles": 16,
+          "gpu_rows": 8192,
+          "median_ms": 2.415,
+          "max_int_error": 0
+        }
+      ]
+    }
+  ]
+}

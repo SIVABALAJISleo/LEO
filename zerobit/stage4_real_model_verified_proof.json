@@ -1,0 +1,84 @@
+{
+  "stage": "Stage_4_Real_Model_41M_E2E",
+  "checkpoint": "C:\\Users\\sivab\\OneDrive\\Documents\\HYPER\\zerobit\\checkpoints\\bitnet_b158_41m.safetensors",
+  "checkpoint_mb": 48.0,
+  "model_metadata": {
+    "architecture": "BitNet-b1.58-CausalLM",
+    "d_model": "1024",
+    "d_ff": "2048",
+    "vocab_size": "4096",
+    "n_layers": "4",
+    "ternary_params": "33554432",
+    "fp16_params": "8388608",
+    "total_params": "41943040"
+  },
+  "tokens_generated": 16,
+  "exact_token_agreement": "16/16",
+  "token_mismatches": 0,
+  "max_top_logit_diff": 0.0,
+  "mean_lm_head_pruned_pct": 99.32,
+  "reference_ms": 2349.14,
+  "leo_stack_ms": 131.29,
+  "reference_tokens": [
+    4,
+    2495,
+    83,
+    4025,
+    2500,
+    2913,
+    3124,
+    1243,
+    3294,
+    386,
+    1218,
+    1270,
+    2293,
+    2707,
+    951,
+    2298
+  ],
+  "leo_tokens": [
+    4,
+    2495,
+    83,
+    4025,
+    2500,
+    2913,
+    3124,
+    1243,
+    3294,
+    386,
+    1218,
+    1270,
+    2293,
+    2707,
+    951,
+    2298
+  ],
+  "gguf_header_probe": {
+    "found": true,
+    "valid_gguf": true,
+    "path": "C:\\Users\\sivab\\OneDrive\\Documents\\HYPER\\models\\qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "version": 3,
+    "tensor_count": 291,
+    "kv_count": 26,
+    "file_mb": 468.64
+  },
+  "runtime_probes": {
+    "openvino": {
+      "installed": true,
+      "devices": [
+        "CPU",
+        "GPU"
+      ],
+      "hetero_gpu_cpu_ready": true,
+      "version": "2026.2.1-21919-ede283a88e3-releases/2026/2",
+      "eagle3_mtp_supported": true
+    },
+    "llama_cpp": {
+      "installed": true,
+      "vulkan_or_sycl_env": true
+    }
+  },
+  "passed": true
+}

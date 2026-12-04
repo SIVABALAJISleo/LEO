@@ -1,0 +1,58 @@
+{
+  "stage": "Stage_3_BitPlane_Exact_Pruning",
+  "build_info": {
+    "compiler": "precompiled_up_to_date",
+    "binary": "C:\\Users\\sivab\\OneDrive\\Documents\\HYPER\\zerobit\\leo_bitplane_kernel.dll",
+    "disassembly_verified": {
+      "vpmaddubsw": true,
+      "vfmadd": true,
+      "vcvtph2ps": true
+    }
+  },
+  "all_tests_passed": true,
+  "tests": {
+    "t1_lm_head_32k_vocab": {
+      "shape": [
+        32768,
+        1024
+      ],
+      "pruned_pct": 99.969,
+      "surviving_rows": 10,
+      "dense_avx2_f16c_ms": 3.986,
+      "bitplane_ms": 5.247,
+      "top1_exact_match": true,
+      "top10_mismatches": 0,
+      "passed": true
+    },
+    "t2_relu_16k_ffn": {
+      "shape": [
+        16384,
+        1024
+      ],
+      "pruned_pct": 90.302,
+      "surviving_rows": 1589,
+      "false_zeros": 0,
+      "max_abs_error": 0.0,
+      "passed": true
+    },
+    "t3_adversarial_flat_noise": {
+      "shape": [
+        4096,
+        1024
+      ],
+      "survive_ratio": 1.0,
+      "adaptive_fallback_triggered": true,
+      "top5_mismatches": 0,
+      "passed": true
+    },
+    "t4_extreme_100x_outliers": {
+      "shape": [
+        4096,
+        1024
+      ],
+      "pruned_pct": 15.576,
+      "top5_mismatches": 0,
+      "passed": true
+    }
+  }
+}

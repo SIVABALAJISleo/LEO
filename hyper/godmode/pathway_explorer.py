@@ -71,14 +71,24 @@ class PathwayDiscoveryEngine:
             measured_iterations=3,
         )
 
-        # 2. Independent verification & anti-cheat audit
-        t0 = time.perf_counter_ns()
-        ref_out = reference_fn(sample_input)
-        ref_ms = (time.perf_counter_ns() - t0) / 1e6
+        # 2. Independent verification & anti-cheat audit (warmup + min-of-3 eliminates cold GC/cache spikes)
+        _ = reference_fn(sample_input)
+        ref_times = []
+        ref_out = None
+        for _ in range(3):
+            t0 = time.perf_counter_ns()
+            ref_out = reference_fn(sample_input)
+            ref_times.append((time.perf_counter_ns() - t0) / 1e6)
+        ref_ms = float(min(ref_times))
 
-        t1 = time.perf_counter_ns()
-        cand_out = candidate_fn(sample_input)
-        cand_ms = (time.perf_counter_ns() - t1) / 1e6
+        _ = candidate_fn(sample_input)
+        cand_times = []
+        cand_out = None
+        for _ in range(3):
+            t1 = time.perf_counter_ns()
+            cand_out = candidate_fn(sample_input)
+            cand_times.append((time.perf_counter_ns() - t1) / 1e6)
+        cand_ms = float(min(cand_times))
 
         # Anti-cheat audit
         anti_cheat_violations = self.verifier.audit_anti_cheat(

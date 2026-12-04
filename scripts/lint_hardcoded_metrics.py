@@ -424,6 +424,71 @@ def lint_directories(dirs: List[str], exclude_dirs: Optional[Set[str]] = None) -
     return all_violations
 
 
+def audit_evidence_files(root=None):
+    """Audit checked-in IEEE/hardware ledger artifacts for stale CPU specs or unphysical claims."""
+    import json
+    from pathlib import Path
+
+    base = root or Path(".")
+    issues: list[str] = []
+
+    verdict_path = base / "IEEE_EVIDENCE" / "20_FINAL_SUMMARY" / "executive_ieee_audit_verdict.json"
+    if verdict_path.exists():
+        try:
+            verdict = json.loads(verdict_path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            issues.append(f"{verdict_path}: invalid JSON ({exc})")
+            verdict = {}
+        if isinstance(verdict, dict):
+            bw = verdict.get("effective_memory_bandwidth_gbps")
+            if isinstance(bw, (int, float)) and bw > 120.0:
+                issues.append(
+                    f"{verdict_path}: effective_memory_bandwidth_gbps={bw} exceeds physical consumer dual-channel DDR4/DDR5 laptop ceiling (<= 100 GB/s)."
+                )
+            if verdict.get("full_external_gpu_replacement_verified") is True:
+                issues.append(
+                    f"{verdict_path}: full_external_gpu_replacement_verified=True overclaims raw external dGPU hardware parity."
+                )
+            for pct_key in ("application_contract_parity_pct", "hardware_disadvantage_irrelevance_pct"):
+                val = verdict.get(pct_key)
+                if isinstance(val, (int, float)) and val >= 100.0:
+                    issues.append(
+                        f"{verdict_path}: {pct_key}={val} is an uncalibrated 100% absolute claim."
+                    )
+
+    ledger_path = base / "LIVE_HARDWARE_VERIFICATION_LEDGER.json"
+    if ledger_path.exists():
+        try:
+            ledger = json.loads(ledger_path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            issues.append(f"{ledger_path}: invalid JSON ({exc})")
+            ledger = {}
+        if isinstance(ledger, dict):
+            claimed_cpu = str(ledger.get("processor", ""))
+            host_brand = ""
+            if sys.platform.startswith("win"):
+                try:
+                    import winreg
+
+                    with winreg.OpenKey(
+                        winreg.HKEY_LOCAL_MACHINE,
+                        r"HARDWARE\DESCRIPTION\System\CentralProcessor\0",
+                    ) as key:
+                        host_brand = str(winreg.QueryValueEx(key, "ProcessorNameString")[0]).strip()
+                except OSError:
+                    host_brand = ""
+            if host_brand and "13420H" in host_brand and "12450H" in claimed_cpu:
+                issues.append(
+                    f"{ledger_path}: stale processor label '{claimed_cpu}' conflicts with host CPU '{host_brand}'."
+                )
+            elif "12450H" in claimed_cpu and not host_brand:
+                issues.append(
+                    f"{ledger_path}: contains hardcoded historical processor label '{claimed_cpu}'."
+                )
+
+    return issues
+
+
 def main():
     import argparse
 
@@ -442,22 +507,43 @@ def main():
         default=True,
         help="Exit with status code 1 if any violations are found",
     )
+    parser.add_argument(
+        "--check-evidence",
+        action="store_true",
+        default=False,
+        help="Also audit IEEE_EVIDENCE and LIVE_HARDWARE_VERIFICATION_LEDGER.json for stale or unphysical claims.",
+    )
     args = parser.parse_args()
+    evidence_issues: list[str] = []
+    if args.check_evidence:
+        from pathlib import Path
+
+        evidence_issues = audit_evidence_files(Path("."))
+        if evidence_issues:
+            print("[EVIDENCE AUDIT] Provenance issues detected:")
+            for issue in evidence_issues:
+                print(f"  - {issue}")
+        else:
+            print("[EVIDENCE AUDIT] No provenance issues detected.")
 
     print(f"Running Word-Boundary AST Metric Linter across: {args.paths}")
     violations = lint_directories(args.paths)
 
-    if not violations:
+    if not violations and not evidence_issues:
         print(f"\n[PASS] AST Linter clean: 0 violations detected across {len(args.paths)} paths.")
         sys.exit(0)
 
-    print(f"\n[VIOLATIONS DETECTED] Found {len(violations)} hardcoded metric violations:")
-    print("=" * 80)
-    for v in violations:
-        rel_path = os.path.relpath(v.filepath, os.getcwd())
-        print(f"  {rel_path}:{v.line}:{v.col} [Pattern {v.pattern_id}: {v.pattern_name}] {v.detail}")
-    print("=" * 80)
-    print(f"Total: {len(violations)} violations.")
+    if violations:
+        print(f"\n[VIOLATIONS DETECTED] Found {len(violations)} hardcoded metric violations:")
+        print("=" * 80)
+        for v in violations:
+            rel_path = os.path.relpath(v.filepath, os.getcwd())
+            print(f"  {rel_path}:{v.line}:{v.col} [Pattern {v.pattern_id}: {v.pattern_name}] {v.detail}")
+        print("=" * 80)
+        print(f"Total: {len(violations)} AST violations.")
+
+    if evidence_issues:
+        print(f"Total: {len(evidence_issues)} evidence provenance issues.")
 
     if args.strict:
         sys.exit(1)

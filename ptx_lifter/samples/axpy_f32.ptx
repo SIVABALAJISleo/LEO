@@ -1,0 +1,43 @@
+//
+// Real NVIDIA PTX 8.4 (sm_89) AXPY Elementwise Kernel:
+//   y[i] = alpha * x[i] + y[i]
+//
+.version 8.4
+.target sm_89
+.address_size 64
+
+.visible .entry axpy_f32(
+    .param .u64 param_x,
+    .param .u64 param_y,
+    .param .f32 param_alpha,
+    .param .u32 param_N
+)
+{
+    .reg .pred %p<2>;
+    .reg .b32  %r<5>;
+    .reg .b64  %rd<8>;
+    .reg .f32  %f<5>;
+
+    ld.param.u64 %rd1, [param_x];
+    ld.param.u64 %rd2, [param_y];
+    ld.param.f32 %f1,  [param_alpha];
+    ld.param.u32 %r1,  [param_N];
+
+    mov.u32 %r2, %ctaid.x;
+    mov.u32 %r3, %ntid.x;
+    mov.u32 %r4, %tid.x;
+    mad.lo.s32 %r2, %r2, %r3, %r4;
+    setp.ge.s32 %p1, %r2, %r1;
+    @%p1 bra $L_EXIT;
+
+    mul.wide.s32 %rd3, %r2, 4;
+    add.s64 %rd4, %rd1, %rd3;
+    add.s64 %rd5, %rd2, %rd3;
+
+    ld.global.f32 %f2, [%rd4];
+    ld.global.f32 %f3, [%rd5];
+    fma.rn.f32 %f4, %f1, %f2, %f3;
+    st.global.f32 [%rd5], %f4;
+$L_EXIT:
+    ret;
+}

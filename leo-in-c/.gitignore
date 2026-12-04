@@ -1,0 +1,15 @@
+# Compiled binaries and generated benchmark checkpoints (reproducible via build scripts)
+leo
+leo.exe
+*.o
+*.obj
+*.dll
+*.so
+*.clbin
+checkpoints/
+verify_results.json
+*.safetensors
+*.gguf
+__pycache__/
+*.pyc
+

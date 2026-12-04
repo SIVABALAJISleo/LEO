@@ -1,0 +1,123 @@
+{
+  "module": "render_embree",
+  "build_info": {
+    "compiler": "precompiled_reuse",
+    "binary": "C:\\Users\\sivab\\OneDrive\\Documents\\HYPER\\render_embree\\leo_embree_oidn_kernel.dll",
+    "avx2_ymm_in_disassembly": true
+  },
+  "external_sdk_probe": {
+    "external_embree_dll_accessible": false,
+    "external_oidn_dll_accessible": false,
+    "blender_store_alias_present": true,
+    "active_in_process_engine": "LEO_Native_AVX2_SAH_BVH_ATrous_AOV"
+  },
+  "scene_triangles": 732,
+  "speedup_4spp_denoised_vs_64spp_ref": 4.83,
+  "denoiser_psnr_gain_db": 6.536,
+  "temporal_tiles_reused_pct": 25.78,
+  "frames": [
+    {
+      "mode": "ref_64spp",
+      "width": 384,
+      "height": 256,
+      "spp": 64,
+      "tri_count": 732,
+      "wall_ms": 2920.42,
+      "render_ms": 2920.42,
+      "denoise_ms": 0.0,
+      "tiles_reused": 0,
+      "tiles_total": 384,
+      "psnr_vs_ref_db": 99.0,
+      "ssim_vs_ref": 1.0,
+      "joules_per_frame": 131.418837,
+      "energy_source": "estimated_tdp",
+      "passed": true
+    },
+    {
+      "mode": "noisy_4spp",
+      "width": 384,
+      "height": 256,
+      "spp": 4,
+      "tri_count": 732,
+      "wall_ms": 160.4,
+      "render_ms": 160.4,
+      "denoise_ms": 0.0,
+      "tiles_reused": 0,
+      "tiles_total": 384,
+      "psnr_vs_ref_db": 28.053,
+      "ssim_vs_ref": 0.57359,
+      "joules_per_frame": 7.217807,
+      "energy_source": "estimated_tdp",
+      "passed": true
+    },
+    {
+      "mode": "denoised_4spp",
+      "width": 384,
+      "height": 256,
+      "spp": 4,
+      "tri_count": 732,
+      "wall_ms": 604.66,
+      "render_ms": 160.4,
+      "denoise_ms": 444.27,
+      "tiles_reused": 0,
+      "tiles_total": 384,
+      "psnr_vs_ref_db": 34.589,
+      "ssim_vs_ref": 0.92733,
+      "joules_per_frame": 27.209736,
+      "energy_source": "estimated_tdp",
+      "passed": true
+    },
+    {
+      "mode": "temporal_delta_4spp",
+      "width": 384,
+      "height": 256,
+      "spp": 4,
+      "tri_count": 732,
+      "wall_ms": 577.96,
+      "render_ms": 140.97,
+      "denoise_ms": 436.98,
+      "tiles_reused": 99,
+      "tiles_total": 384,
+      "psnr_vs_ref_db": 33.107,
+      "ssim_vs_ref": 0.91307,
+      "joules_per_frame": 26.008052,
+      "energy_source": "estimated_tdp",
+      "passed": true
+    }
+  ],
+  "certified_ray_pruning": {
+    "unpruned_ms": 796.04,
+    "pruned_ms": 776.69,
+    "speedup": 1.025,
+    "rays_traced": 8620890,
+    "rays_pruned": 906431,
+    "rays_pruned_pct": 9.51,
+    "psnr_vs_unpruned_db": 50.124,
+    "ssim_vs_unpruned": 0.99742,
+    "passed": true
+  },
+  "tetrahedral_cage_bvh": {
+    "mesh_triangles": 32768,
+    "cage_control_vertices": 125,
+    "cage_transform_kb": 1.46,
+    "full_rebuild_ms": 6.79,
+    "cage_refit_ms": 0.91,
+    "speedup_refit_vs_rebuild": 7.45,
+    "trace_depth_rel_l2_err": 0.0,
+    "passed": true
+  },
+  "nvme_scene_streaming": {
+    "catalogue_mb": 32,
+    "ring_cap_mb": 4,
+    "spill_factor": 8.0,
+    "chunks_streamed": 32,
+    "inram_ms": 3.97,
+    "stream_ms": 25.74,
+    "nvme_throughput_gb_s": 1.214,
+    "max_abs_error": 0.0,
+    "sha256_identical": true,
+    "ref_sha256": "e599dfe7366126c7f7894ca50168d7c20f6fc3404c66efc707becf4ab6ad53d6",
+    "passed": true
+  },
+  "all_verified": true
+}

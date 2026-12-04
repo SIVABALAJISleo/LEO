@@ -1,0 +1,107 @@
+//
+// Real NVIDIA PTX 8.4 (sm_89) Shared-Memory 16x16 Tiled GEMM Kernel:
+//   C[M, N] = A[M, K] * B[K, N]
+//
+.version 8.4
+.target sm_89
+.address_size 64
+
+.visible .entry tiled_gemm_f32(
+    .param .u64 param_A,
+    .param .u64 param_B,
+    .param .u64 param_C,
+    .param .u32 param_M,
+    .param .u32 param_K,
+    .param .u32 param_N
+)
+{
+    .shared .align 4 .f32 tile_a[256];
+    .shared .align 4 .f32 tile_b[256];
+    .reg .pred %p<6>;
+    .reg .b32  %r<26>;
+    .reg .b64  %rd<14>;
+    .reg .f32  %f<10>;
+
+    ld.param.u64 %rd1, [param_A];
+    ld.param.u64 %rd2, [param_B];
+    ld.param.u64 %rd3, [param_C];
+    ld.param.u32 %r1,  [param_M];
+    ld.param.u32 %r2,  [param_K];
+    ld.param.u32 %r3,  [param_N];
+
+    mov.u32 %r4, %ctaid.x;
+    mov.u32 %r5, %ctaid.y;
+    mov.u32 %r6, %tid.x;              // lx in [0..15]
+    mov.u32 %r7, %tid.y;              // ly in [0..15]
+    mov.u32 %r8, %ntid.x;             // 16
+    mov.u32 %r9, %ntid.y;             // 16
+
+    mad.lo.s32 %r10, %r4, %r8, %r6;   // col = blockIdx.x * 16 + lx
+    mad.lo.s32 %r11, %r5, %r9, %r7;   // row = blockIdx.y * 16 + ly
+    mad.lo.s32 %r12, %r7, 16, %r6;    // slm_idx = ly * 16 + lx
+
+    mov.f32 %f1, 0f00000000;          // acc = 0.0f
+    mov.u32 %r13, 0;                  // t = 0
+
+$L_TILE_LOOP:
+    setp.ge.s32 %p1, %r13, %r2;
+    @%p1 bra $L_TILE_DONE;
+
+    // Load A[row, t + lx] into tile_a[ly * 16 + lx]
+    add.s32 %r14, %r13, %r6;
+    setp.lt.s32 %p2, %r11, %r1;
+    setp.lt.s32 %p3, %r14, %r2;
+    and.pred %p2, %p2, %p3;
+    mov.f32 %f2, 0f00000000;
+    @%p2 mad.lo.s32 %r15, %r11, %r2, %r14;
+    @%p2 mul.wide.s32 %rd4, %r15, 4;
+    @%p2 add.s64 %rd5, %rd1, %rd4;
+    @%p2 ld.global.f32 %f2, [%rd5];
+    mul.lo.s32 %r16, %r12, 4;
+    st.shared.f32 [tile_a + %r16], %f2;
+
+    // Load B[t + ly, col] into tile_b[ly * 16 + lx]
+    add.s32 %r17, %r13, %r7;
+    setp.lt.s32 %p4, %r17, %r2;
+    setp.lt.s32 %p5, %r10, %r3;
+    and.pred %p4, %p4, %p5;
+    mov.f32 %f3, 0f00000000;
+    @%p4 mad.lo.s32 %r18, %r17, %r3, %r10;
+    @%p4 mul.wide.s32 %rd6, %r18, 4;
+    @%p4 add.s64 %rd7, %rd2, %rd6;
+    @%p4 ld.global.f32 %f3, [%rd7];
+    st.shared.f32 [tile_b + %r16], %f3;
+
+    bar.sync 0;
+
+    mov.u32 %r19, 0;                  // kk = 0
+$L_INNER_K:
+    setp.ge.s32 %p2, %r19, 16;
+    @%p2 bra $L_INNER_DONE;
+    mad.lo.s32 %r20, %r7, 16, %r19;   // ly * 16 + kk
+    mul.lo.s32 %r21, %r20, 4;
+    ld.shared.f32 %f4, [tile_a + %r21];
+    mad.lo.s32 %r22, %r19, 16, %r6;   // kk * 16 + lx
+    mul.lo.s32 %r23, %r22, 4;
+    ld.shared.f32 %f5, [tile_b + %r23];
+    fma.rn.f32 %f1, %f4, %f5, %f1;
+    add.s32 %r19, %r19, 1;
+    bra $L_INNER_K;
+
+$L_INNER_DONE:
+    bar.sync 0;
+    add.s32 %r13, %r13, 16;
+    bra $L_TILE_LOOP;
+
+$L_TILE_DONE:
+    setp.lt.s32 %p2, %r11, %r1;
+    setp.lt.s32 %p3, %r10, %r3;
+    and.pred %p2, %p2, %p3;
+    @!%p2 bra $L_EXIT;
+    mad.lo.s32 %r24, %r11, %r3, %r10;
+    mul.wide.s32 %rd8, %r24, 4;
+    add.s64 %rd9, %rd3, %rd8;
+    st.global.f32 [%rd9], %f1;
+$L_EXIT:
+    ret;
+}

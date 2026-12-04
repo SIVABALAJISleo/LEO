@@ -30,6 +30,7 @@ _BACKEND_SCORE: Dict[str, float] = {
     "cpu_amx":   2.2,   # Intel AMX (4th-gen Xeon / Core Ultra)
     "cpu_avx512_vnni": 1.9,
     "cpu_avx512": 1.6,
+    "cpu_avx_vnni": 1.5,
     "cpu_avx2":  1.3,
     "cpu_generic": 1.0,
     "cloud_api": 0.0,   # cost = 0 compute but latency penalty
@@ -86,6 +87,8 @@ class HeterogeneousRouter:
             scores["cpu_avx512_vnni"] = _BACKEND_SCORE["cpu_avx512_vnni"]
         if cpu.avx512:
             scores["cpu_avx512"] = _BACKEND_SCORE["cpu_avx512"]
+        if getattr(cpu, "avx_vnni", False):
+            scores["cpu_avx_vnni"] = _BACKEND_SCORE["cpu_avx_vnni"]
         if cpu.avx2 or cpu.neon:
             scores["cpu_avx2"] = _BACKEND_SCORE["cpu_avx2"]
         scores["cpu_generic"] = _BACKEND_SCORE["cpu_generic"]

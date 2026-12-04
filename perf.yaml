@@ -1,0 +1,138 @@
+# Canonical Project LEO Performance Stack Configuration (Gated & Reversible)
+# Software-only single-laptop execution (no dGPU / CUDA / remote cloud offload by default).
+
+schema_version: "1.0"
+
+offline:
+  leo_offline: true
+  transformers_offline: true
+  hf_datasets_offline: true
+  allow_remote: false
+
+target_hardware:
+  laptop_model: "Lenovo IdeaPad Slim 3 15IAH8"
+  os: "Windows 11 64-bit"
+  cpu_spec: "Intel Core i5-12450H"
+  host_probe_policy: "live_runtime"
+  physical_cores: 8
+  p_cores: 4
+  e_cores: 4
+  logical_threads: 12
+  isa_required:
+    - "avx2"
+    - "fma"
+    - "f16c"
+    - "popcnt"
+  l2_per_p_core_mb: 1.25
+  l3_cache_mb: 12.0
+  tdp_watts: 45.0
+  igpu_name: "Intel UHD Graphics Gen12 Xe-LP"
+  igpu_eus: 48
+  igpu_clock_ghz: 1.2
+  igpu_usm_mb: 7106
+  igpu_opencl_c: "1.2"
+  ram_total_gb: 16.0
+  ram_usable_gb: 15.70
+  storage: "512 GB PCIe 4.0 NVMe SSD"
+  dgpu_present: false
+  torch_cuda_available: false
+
+budgets:
+  max_working_set_gb: 5.5
+  over_budget_pool_cap_mb: 64
+  over_budget_max_p95_overhead_pct: 25.0
+  min_speedup_gate: 1.10
+  max_regression_p95_pct: 3.0
+  compile_timeout_sec: 120
+  leo_in_c_max_binary_kb: 200
+
+layers:
+  layer0_roofline:
+    enabled: true
+    warmup_iters: 3
+    measure_iters: 10
+    thermal_soak_ms: 50
+    stream_array_mb: 64
+  layer1_metrics:
+    enabled: true
+    default_report_metric: "latency"
+    require_registered_bench_id: true
+  layer2_complexity:
+    enabled: true
+    sparse_max_density: 0.25
+    sparse_min_predicted_speedup: 1.50
+    lowrank_max_rel_frobenius_err: 0.05
+    randomized_max_epsilon: 0.08
+    enable_sparse: true
+    enable_lowrank: true
+    enable_randomized: true
+    enable_hierarchical: true
+  layer3_compression:
+    enabled: true
+    default_scheme: "ternary"
+    littlebit_target_bpw: 0.10
+    fit_7b_max_gb: 2.0
+    forbid_dense_materialization: true
+  layer4_kernelsynth:
+    enabled: true
+    use_cache: true
+    force_fallback_on_error: true
+    min_speedup: 1.10
+    max_candidates_per_op: 4
+    generations: 3
+  layer5_precision:
+    enabled: true
+    ozaki_num_slices: 6
+    fp64_rel_tol: 1.0e-12
+    bf16_rel_tol: 2.5e-2
+    auto_prefer_faster_native: true
+  layer6_orchestration:
+    enabled: true
+    allow_remote: false
+    prefetch_slots: 2
+    enable_mmap_prefetch: true
+    enforce_warmup_cost_table: true
+
+pillars:
+  zerobit:
+    enabled: true
+    tile_m: 512
+    safe_chunk_abs_max: 63
+    bitplane_fallback_ratio: 0.30
+    e2e_verify_tokens: 16
+  leo_in_c:
+    enabled: true
+    max_binary_bytes: 204800
+    enforce_fp_contract_off: true
+    default_ram_budget: "16M"
+  ptx_lifter:
+    enabled: true
+    rel_l2_tol: 1.0e-5
+    target_ptx_version: "8.4"
+    target_sm: "sm_89"
+    target_opencl_c: "1.2"
+    target_spirv_version: "1.0"
+  media_qsv:
+    enabled: true
+    ffmpeg_hwaccel: "qsv"
+    min_psnr_db: 28.0
+    min_ssim: 0.85
+  render_embree:
+    enabled: true
+    denoiser_passes: 4
+    min_psnr_gain_db: 3.0
+    min_ssim_denoised: 0.85
+    temporal_tile_size: 16
+  reservoir:
+    enabled: true
+    tile_m: 512
+    precision_kappa_topk: 10
+    precision_min_pruned_pct: 90.0
+    capacity_model_mb: 192
+    capacity_ram_cap_mb: 48
+    capacity_max_p95_overhead_pct: 25.0
+    freshness_dim: 4096
+    freshness_delta_density: 0.05
+    freshness_steps: 8
+    l3_bus_threshold_mb: 12.0
+    min_speedup_gate: 1.10

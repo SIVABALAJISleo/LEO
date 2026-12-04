@@ -1,0 +1,71 @@
+{
+  "pillar": "Pillar_C_LEO_in_C_Out_of_Core",
+  "build_info": {
+    "binary": "C:\\Users\\sivab\\OneDrive\\Documents\\HYPER\\leo-in-c\\leo.exe",
+    "size_bytes": 113152,
+    "size_kb": 110.5,
+    "under_200kb": true,
+    "vpshufb_occurrences": 33
+  },
+  "invalid_metadata_rejected": true,
+  "checkpoint_tested": {
+    "path": "C:\\Users\\sivab\\OneDrive\\Documents\\HYPER\\leo-in-c\\checkpoints\\moe_bitnet_159m.safetensors",
+    "logical_params": 159514624,
+    "file_mb": 72.21,
+    "layers": 8,
+    "experts_per_layer": 16,
+    "top_k": 2,
+    "vocab_size": 8192
+  },
+  "byte_identical_all_presets": true,
+  "shared_token_sha256": "c6dddaf422ef61b7bcd8f91af99bc5308131232ec9827b64560e4d24973da6e1",
+  "strictly_lower_disk_io_as_ram_grows": true,
+  "lm_head_skip_pct_gt_90": true,
+  "runs": {
+    "ram_2M": {
+      "cmd": "--ram 2M --steps 6 --prompt-token 5",
+      "pinned_mb": 0.0,
+      "os_peak_rss_mb": 5.09,
+      "nvme_streamed_mb": 70.46,
+      "elapsed_ms": 454.46,
+      "tok_per_sec": 13.2,
+      "bitplane_lm_skip_pct": 99.89,
+      "token_ids": "1891,61,4331,8113,5490,5795",
+      "token_sha256": "c6dddaf422ef61b7bcd8f91af99bc5308131232ec9827b64560e4d24973da6e1"
+    },
+    "ram_16M": {
+      "cmd": "--ram 16M --steps 6 --prompt-token 5",
+      "pinned_mb": 13.25,
+      "os_peak_rss_mb": 21.09,
+      "nvme_streamed_mb": 30.59,
+      "elapsed_ms": 179.14,
+      "tok_per_sec": 33.49,
+      "bitplane_lm_skip_pct": 99.89,
+      "token_ids": "1891,61,4331,8113,5490,5795",
+      "token_sha256": "c6dddaf422ef61b7bcd8f91af99bc5308131232ec9827b64560e4d24973da6e1"
+    },
+    "ram_full": {
+      "cmd": "--ram full --steps 6 --prompt-token 5",
+      "pinned_mb": 55.6,
+      "os_peak_rss_mb": 75.49,
+      "nvme_streamed_mb": 0.03,
+      "elapsed_ms": 25.17,
+      "tok_per_sec": 238.34,
+      "bitplane_lm_skip_pct": 0.0,
+      "token_ids": "1891,61,4331,8113,5490,5795",
+      "token_sha256": "c6dddaf422ef61b7bcd8f91af99bc5308131232ec9827b64560e4d24973da6e1"
+    },
+    "ram_16M_spec_1": {
+      "cmd": "--ram 16M --spec 1 --steps 6 --prompt-token 5",
+      "pinned_mb": 13.25,
+      "os_peak_rss_mb": 21.12,
+      "nvme_streamed_mb": 18.7,
+      "elapsed_ms": 151.02,
+      "tok_per_sec": 39.73,
+      "bitplane_lm_skip_pct": 99.89,
+      "token_ids": "1891,61,4331,8113,5490,5795",
+      "token_sha256": "c6dddaf422ef61b7bcd8f91af99bc5308131232ec9827b64560e4d24973da6e1"
+    }
+  },
+  "all_verified": true
+}

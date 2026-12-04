@@ -1,6 +1,6 @@
 [
   {
-    "evidence_id": "EV_test_fallback_FALLBACK_1795604843604",
+    "evidence_id": "EV_test_fallback_FALLBACK_1796377193340",
     "workload_id": "test_fallback",
     "contract_id": "CONTRACT_DEFAULT",
     "ir_version": "HYPER-IR 1.0",
@@ -17,7 +17,7 @@
       "physical_cores": 8,
       "logical_processors": 12,
       "ram_total_bytes": 16857817088,
-      "ram_available_bytes": 5547753472,
+      "ram_available_bytes": 5291659264,
       "gpu_model": "Intel(R) UHD Graphics",
       "gpu_type": "integrated",
       "gpu_execution_units": null,
@@ -44,7 +44,7 @@
       "python": "3.13"
     },
     "git_commit": "HEAD",
-    "timestamp": 1795604844.379377,
+    "timestamp": 1796377194.20101,
     "seed": 42,
     "input_hash": "e9bd237a86077c946989acb491c3818f419c7f9cf115effbeeb3aa547adddf58",
     "output_hash": "90fdeae401add2b927bacbb182a41d2f1c8f6e6f2cbca1d111618c7b6f0204be",
@@ -53,7 +53,7 @@
       "verdict": "PASS",
       "backend": "CPU_OPTIMIZED_AVX2"
     },
-    "measured_latency_ms": 0.0221,
+    "measured_latency_ms": 0.0148,
     "measured_memory_bytes": 1024,
     "measured_operations": 1,
     "exactness": "EXACT_SEMANTIC",

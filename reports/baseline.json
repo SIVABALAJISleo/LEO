@@ -1,0 +1,44 @@
+{
+  "timestamp_utc": "2026-12-04T17:15:23.471614+00:00",
+  "roofline": {
+    "host_os": "Windows 11",
+    "cpu_brand": "13th Gen Intel(R) Core(TM) i5-13420H",
+    "physical_cores": 8,
+    "logical_threads": 12,
+    "ram_total_gb": 15.7,
+    "igpu_name": "Intel(R) UHD Graphics",
+    "igpu_eus": 48,
+    "igpu_usm_mb": 7106,
+    "stream_copy_gb_s": 33.27,
+    "stream_triad_gb_s": 33.2,
+    "fp32_peak_gflops": 221.67,
+    "fp64_peak_gflops": 106.35,
+    "ridge_point_fp32_flops_per_byte": 6.68,
+    "ridge_point_fp64_flops_per_byte": 3.2
+  },
+  "workloads": {
+    "dense_fp32_gemv_2048": {
+      "workload_id": "dense_fp32_gemv_2048",
+      "median_ms": 0.416,
+      "p95_ms": 0.4406,
+      "min_ms": 0.3698,
+      "max_ms": 0.4415,
+      "peak_ram_mb": 121.98,
+      "joules_per_task": 0.01872,
+      "energy_source": "estimated_tdp",
+      "samples_ms": [
+        0.4343,
+        0.4415,
+        0.4056,
+        0.4249,
+        0.4394,
+        0.4071,
+        0.3905,
+        0.3698,
+        0.4249,
+        0.3993
+      ]
+    }
+  },
+  "dense_gemv_2048_class": "memory_bound"
+}

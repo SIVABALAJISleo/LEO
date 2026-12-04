@@ -1,0 +1,101 @@
+{
+  "schema": "LEO_RESERVOIR_V1",
+  "build_info": {
+    "compiler": "precompiled_reuse",
+    "binary": "C:\\Users\\sivab\\OneDrive\\Documents\\HYPER\\reservoir\\leo_reservoir_engine.dll",
+    "disassembly_verified": {
+      "vpshufb": true,
+      "vfmadd": true,
+      "avx512_absent": true
+    }
+  },
+  "topology": {
+    "p_core_mask": 255,
+    "e_core_mask": 3840,
+    "p_threads": 8,
+    "e_threads": 4,
+    "all_cores_mask": 4095
+  },
+  "precision_vs_bandwidth": {
+    "pathway": "Precision_vs_Bandwidth",
+    "fast_path_ms": 2.5781,
+    "fast_path_p95_ms": 3.3618,
+    "baseline_fp16_ms": 3.5716,
+    "speedup": 1.385,
+    "joules_per_task": 0.116015,
+    "energy_source": "estimated_tdp",
+    "bytes_moved": 67149824,
+    "topk_pruned_pct": 99.969,
+    "topk_mismatches": 0,
+    "relu_pruned_pct": 90.173,
+    "relu_false_zeros": 0,
+    "relu_max_abs_err": 0.0,
+    "fp16_bytes_saved_pct": 49.97,
+    "passed": true
+  },
+  "capacity_vs_ram": {
+    "pathway": "Capacity_vs_RAM",
+    "model_mb": 192.0,
+    "ram_cap_mb": 48,
+    "spill_factor": 4.0,
+    "inram_median_ms": 9.464,
+    "reservoir_median_ms": 9.662,
+    "inram_p95_ms": 16.417,
+    "reservoir_p95_ms": 18.768,
+    "p95_overhead_pct": 14.32,
+    "max_abs_err": 0.0,
+    "sha256_byte_identical_across_caps": true,
+    "bytes_moved": 201326592,
+    "joules_per_task": 0.434772,
+    "energy_source": "estimated_tdp",
+    "passed": true
+  },
+  "freshness_vs_compute": {
+    "pathway": "Freshness_vs_Compute",
+    "shape": [
+      4096,
+      4096
+    ],
+    "steps": 8,
+    "delta_density": 0.05,
+    "full_dense_stream_ms": 3.2641,
+    "delta_reservoir_stream_ms": 0.9239,
+    "speedup": 3.533,
+    "joules_per_task": 0.041576,
+    "energy_source": "estimated_tdp",
+    "bytes_moved_full": 33554432,
+    "bytes_moved_delta": 1671168,
+    "bytes_saved_pct": 95.02,
+    "max_int_error": 0,
+    "sha256_identical": true,
+    "passed": true
+  },
+  "bus_contention_thermal_gate": {
+    "pathway": "Bus_Contention_Thermal_Gate",
+    "topology": {
+      "p_core_mask": 255,
+      "e_core_mask": 3840,
+      "p_threads": 8,
+      "e_threads": 4,
+      "all_cores_mask": 4095
+    },
+    "l3_threshold_mb": 12.0,
+    "l3_probe_gb_s": 72.27,
+    "dram_probe_gb_s": 11.28,
+    "small_layer_mb": 4.0,
+    "small_layer_igpu_dispatched": false,
+    "small_layer_pcore_ms": 0.3518,
+    "pcore_under_ecore_bg_ms": 0.3254,
+    "pcore_bg_p95_ratio": 1.34,
+    "ecore_bg_processed_mb": 24.0,
+    "large_layer_mb": 16.0,
+    "large_layer_cpu_ms": 15.7903,
+    "large_layer_hybrid_igpu_ms": 2.1536,
+    "large_layer_igpu_selected": true,
+    "large_layer_selected_ms": 2.1536,
+    "igpu_device": "Intel(R) UHD Graphics",
+    "max_int_error": 0,
+    "passed": true
+  },
+  "all_verified": true
+}

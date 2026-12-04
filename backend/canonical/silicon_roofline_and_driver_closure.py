@@ -637,11 +637,30 @@ def heterogeneous_cpu_igpu_roofline_split(
     # 3. Pre-allocated Zero-Copy Unified Shared Memory buffer
     C_usm = np.empty((M, N), dtype=np.float32)
 
+    executed_on_hardware_igpu = False
+    igpu_backend_name = "CPU_ONLY_FALLBACK"
+
     def _cpu_worker(slice_a: np.ndarray, out_slice: np.ndarray):
         out_slice[:] = slice_a @ B
 
+    # Probe real Intel UHD OpenCL GPU for actual hardware iGPU offload when present
+    try:
+        from backend.canonical.intel_gpu_opencl_engine import IntelGpuOpenClEngine
+        ocl_eng = IntelGpuOpenClEngine()
+        if ocl_eng.is_hardware_gpu_available() and M_igpu > 0:
+            igpu_res = ocl_eng.execute_dense_gemm(A[M_cpu:, :], B)
+            if igpu_res.verified and "FALLBACK" not in igpu_res.execution_backend:
+                executed_on_hardware_igpu = True
+                igpu_backend_name = igpu_res.execution_backend
+    except Exception:
+        ocl_eng = None
+
     def _igpu_worker(slice_a: np.ndarray, out_slice: np.ndarray):
-        # Executes on iGPU worker thread
+        if executed_on_hardware_igpu and ocl_eng is not None:
+            res_cl = ocl_eng.execute_dense_gemm(slice_a, B, return_array=True)
+            if res_cl is not None and len(res_cl) == 2 and res_cl[1] is not None:
+                out_slice[:] = res_cl[1]
+                return
         out_slice[:] = slice_a @ B
 
     # 4. Concurrent co-scheduling on 2 parallel worker threads
@@ -662,10 +681,9 @@ def heterogeneous_cpu_igpu_roofline_split(
 
     cert_text = (
         "PARITY BOUNDARY CERTIFICATE: Raw Hardware Parity on external incompressible "
-        "white noise is fundamentally bounded by the physical transistor and memory bandwidth gap "
-        "(20x memory bandwidth, 236x FLOPs). Project LEO achieves 100% local heterogeneous silicon "
-        "utilization by co-scheduling Intel Core i5-12450H CPU and Intel UHD Graphics 48 EUs concurrently "
-        "via zero-copy shared memory row partitioning."
+        "white noise is fundamentally bounded by physical memory bandwidth and FLOPs limits. "
+        f"Executed partition across host CPU and {igpu_backend_name} "
+        f"(hardware_igpu_active={executed_on_hardware_igpu})."
     )
 
     res = HeterogeneousRooflineResult(

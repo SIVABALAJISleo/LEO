@@ -1,0 +1,60 @@
+//
+// Real NVIDIA PTX 8.4 (sm_89) Matrix-Vector Product Kernel: y[row] = sum_k W[row * K + k] * x[k]
+//
+.version 8.4
+.target sm_89
+.address_size 64
+
+.visible .entry gemv_f32(
+    .param .u64 param_W,
+    .param .u64 param_x,
+    .param .u64 param_y,
+    .param .u32 param_M,
+    .param .u32 param_K
+)
+{
+    .reg .pred %p<4>;
+    .reg .b32  %r<8>;
+    .reg .b64  %rd<10>;
+    .reg .f32  %f<6>;
+
+    ld.param.u64 %rd1, [param_W];
+    ld.param.u64 %rd2, [param_x];
+    ld.param.u64 %rd3, [param_y];
+    ld.param.u32 %r1,  [param_M];
+    ld.param.u32 %r2,  [param_K];
+
+    mov.u32 %r3, %ctaid.x;
+    mov.u32 %r4, %ntid.x;
+    mov.u32 %r5, %tid.x;
+    mad.lo.s32 %r3, %r3, %r4, %r5;   // row = blockIdx.x * blockDim.x + threadIdx.x
+    setp.ge.s32 %p1, %r3, %r1;
+    @%p1 bra $L_EXIT;
+
+    mov.f32 %f1, 0f00000000;         // acc = 0.0f
+    mov.u32 %r6, 0;                  // k = 0
+$L_LOOP_K:
+    setp.ge.s32 %p2, %r6, %r2;
+    @%p2 bra $L_DONE;
+
+    mul.lo.s32 %r7, %r3, %r2;
+    add.s32 %r7, %r7, %r6;
+    mul.wide.s32 %rd4, %r7, 4;
+    add.s64 %rd5, %rd1, %rd4;
+    ld.global.f32 %f2, [%rd5];
+
+    mul.wide.s32 %rd6, %r6, 4;
+    add.s64 %rd7, %rd2, %rd6;
+    ld.global.f32 %f3, [%rd7];
+
+    fma.rn.f32 %f1, %f2, %f3, %f1;
+    add.s32 %r6, %r6, 1;
+    bra $L_LOOP_K;
+
+$L_DONE:
+    mul.wide.s32 %rd8, %r3, 4;
+    add.s64 %rd9, %rd3, %rd8;
+    st.global.f32 [%rd9], %f1;
+$L_EXIT:
+    ret;
+}

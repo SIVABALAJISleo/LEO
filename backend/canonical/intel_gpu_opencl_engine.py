@@ -495,9 +495,421 @@ class IntelGpuOpenClEngine:
             metadata={"M": M, "K": K, "gpu_nanoseconds": gpu_nanoseconds, "driver_version": self.device_info.driver_version}
         )
 
+    def _get_or_build_cached_kernel(
+        self,
+        kernel_name: str,
+        source_code: str,
+        build_options: str = "-cl-mad-enable",
+    ):
+        """Compile an OpenCL kernel with in-memory + persistent .clbin disk cache."""
+        import hashlib
+        import os
+        from pathlib import Path
+
+        if not hasattr(self, "_kernel_cache") or self._kernel_cache is None:
+            self._kernel_cache = {}
+        cache_key = f"{kernel_name}:{build_options}"
+        if cache_key in self._kernel_cache:
+            prog, kern = self._kernel_cache[cache_key]
+            return prog, kern, True, ""
+
+        cl = self.wrapper.cl
+        if not hasattr(cl, "_leo_binary_cache_bound"):
+            cl.clGetContextInfo.argtypes = [
+                ctypes.c_void_p, ctypes.c_uint32, ctypes.c_size_t,
+                ctypes.c_void_p, ctypes.POINTER(ctypes.c_size_t),
+            ]
+            cl.clGetContextInfo.restype = ctypes.c_int32
+            cl.clGetProgramInfo.argtypes = [
+                ctypes.c_void_p, ctypes.c_uint32, ctypes.c_size_t,
+                ctypes.c_void_p, ctypes.POINTER(ctypes.c_size_t),
+            ]
+            cl.clGetProgramInfo.restype = ctypes.c_int32
+            cl.clCreateProgramWithBinary.argtypes = [
+                ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(ctypes.c_void_p),
+                ctypes.POINTER(ctypes.c_size_t),
+                ctypes.POINTER(ctypes.POINTER(ctypes.c_ubyte)),
+                ctypes.POINTER(ctypes.c_int32),
+                ctypes.POINTER(ctypes.c_int32),
+            ]
+            cl.clCreateProgramWithBinary.restype = ctypes.c_void_p
+            cl._leo_binary_cache_bound = True
+
+        # Query primary device handle attached to self._ctx
+        dev_buf = (ctypes.c_void_p * 8)()
+        dev_bytes = ctypes.c_size_t(0)
+        rc_ctx = cl.clGetContextInfo(
+            self._ctx, 0x1081, ctypes.sizeof(dev_buf), dev_buf, ctypes.byref(dev_bytes)
+        )
+        device_id = dev_buf[0] if rc_ctx == 0 and dev_bytes.value >= ctypes.sizeof(ctypes.c_void_p) else None
+
+        digest = hashlib.sha256(
+            f"{kernel_name}|{self.device_info.device_name}|{self.device_info.driver_version}|{build_options}|{source_code}".encode("utf-8")
+        ).hexdigest()[:16]
+        cache_dir = Path(".hyper_cache") / "opencl"
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        cache_path = cache_dir / f"{kernel_name}_{digest}.clbin"
+        opts_bytes = build_options.encode("utf-8") if build_options else b""
+
+        program = None
+        cache_hit = False
+
+        if device_id is not None and cache_path.exists() and cache_path.stat().st_size > 0:
+            raw_bin = cache_path.read_bytes()
+            bin_arr = (ctypes.c_ubyte * len(raw_bin)).from_buffer_copy(raw_bin)
+            bin_len = ctypes.c_size_t(len(raw_bin))
+            bin_ptr = ctypes.cast(bin_arr, ctypes.POINTER(ctypes.c_ubyte))
+            bin_status = ctypes.c_int32(0)
+            err = ctypes.c_int32(0)
+            dev_arr = (ctypes.c_void_p * 1)(device_id)
+            prog_try = cl.clCreateProgramWithBinary(
+                self._ctx, 1, dev_arr, ctypes.byref(bin_len),
+                ctypes.byref(bin_ptr), ctypes.byref(bin_status), ctypes.byref(err),
+            )
+            if prog_try and err.value == 0 and bin_status.value == 0:
+                if cl.clBuildProgram(prog_try, 1, dev_arr, opts_bytes, None, None) == 0:
+                    program = prog_try
+                    cache_hit = True
+                else:
+                    cl.clReleaseProgram(prog_try)
+            elif prog_try:
+                cl.clReleaseProgram(prog_try)
+
+        if program is None:
+            src_bytes = source_code.encode("utf-8")
+            src_ptr = ctypes.c_char_p(src_bytes)
+            src_len = ctypes.c_size_t(len(src_bytes))
+            err = ctypes.c_int32(0)
+            program = cl.clCreateProgramWithSource(
+                self._ctx, 1, ctypes.byref(src_ptr), ctypes.byref(src_len), ctypes.byref(err)
+            )
+            if not program or err.value != 0:
+                raise RuntimeError(f"clCreateProgramWithSource failed for {kernel_name}: err={err.value}")
+            rc_build = cl.clBuildProgram(program, 0, None, opts_bytes, None, None)
+            if rc_build != 0:
+                cl.clReleaseProgram(program)
+                raise RuntimeError(f"clBuildProgram failed for {kernel_name}: err={rc_build}")
+
+            # Persist compiled GEN/SPIR binary to .hyper_cache/opencl/*.clbin (CL_PROGRAM_NUM_DEVICES=0x1162)
+            num_devs = ctypes.c_uint32(0)
+            if cl.clGetProgramInfo(program, 0x1162, ctypes.sizeof(num_devs), ctypes.byref(num_devs), None) == 0 and num_devs.value >= 1:
+                n_d = int(num_devs.value)
+                sizes = (ctypes.c_size_t * n_d)()
+                if cl.clGetProgramInfo(program, 0x1165, ctypes.sizeof(sizes), sizes, None) == 0 and sizes[0] > 0:
+                    bufs = [(ctypes.c_ubyte * int(sizes[i]))() if sizes[i] > 0 else None for i in range(n_d)]
+                    ptrs = (ctypes.POINTER(ctypes.c_ubyte) * n_d)()
+                    for i in range(n_d):
+                        if bufs[i] is not None:
+                            ptrs[i] = ctypes.cast(bufs[i], ctypes.POINTER(ctypes.c_ubyte))
+                    if cl.clGetProgramInfo(program, 0x1166, ctypes.sizeof(ptrs), ptrs, None) == 0:
+                        tmp_path = cache_path.with_suffix(".tmp")
+                        tmp_path.write_bytes(bytes(bufs[0]))
+                        os.replace(tmp_path, cache_path)
+
+        err_k = ctypes.c_int32(0)
+        kernel = cl.clCreateKernel(program, kernel_name.encode("utf-8"), ctypes.byref(err_k))
+        if not kernel or err_k.value != 0:
+            cl.clReleaseProgram(program)
+            raise RuntimeError(f"clCreateKernel failed for {kernel_name}: err={err_k.value}")
+
+        self._kernel_cache[cache_key] = (program, kernel)
+        return program, kernel, cache_hit, str(cache_path)
+
+    def execute_dense_gemm(
+        self,
+        A: np.ndarray,
+        B: np.ndarray,
+        return_array: bool = False,
+    ):
+        """
+        Execute dense FP32 GEMM C = A @ B using SLM-tiled OpenCL on Intel UHD Graphics
+        with persistent .clbin program caching and honest CPU NumPy fallback.
+        """
+        A_c = np.ascontiguousarray(A, dtype=np.float32)
+        B_c = np.ascontiguousarray(B, dtype=np.float32)
+        if A_c.ndim != 2 or B_c.ndim != 2 or A_c.shape[1] != B_c.shape[0]:
+            raise ValueError(f"Incompatible shapes for GEMM: {A_c.shape} vs {B_c.shape}")
+
+        M, K = A_c.shape
+        _, N = B_c.shape
+        t_start = time.perf_counter()
+
+        if not self.wrapper.available or self._ctx is None or self._queue is None:
+            C_out = A_c @ B_c
+            t_end = time.perf_counter()
+            lat_ms = (t_end - t_start) * 1000.0
+            res = KernelExecutionResult(
+                kernel_name="mat_mul_tiled_fallback",
+                device_name="CPU Fallback",
+                elements_processed=int(M * K * N),
+                kernel_latency_ms=lat_ms,
+                end_to_end_latency_ms=lat_ms,
+                max_numerical_error=0.0,
+                verified=True,
+                bytes_transferred=int(A_c.nbytes + B_c.nbytes + C_out.nbytes),
+                execution_backend="CPU_NUMPY_FALLBACK",
+                metadata={"M": int(M), "K": int(K), "N": int(N), "cache_hit": False},
+            )
+            return (res, C_out) if return_array else res
+
+        kernel_src = """
+        #define TS 16
+        __kernel void mat_mul_tiled(
+            __global const float* A,
+            __global const float* B,
+            __global float* C,
+            const int M,
+            const int K,
+            const int N
+        ) {
+            __local float Asub[TS][TS];
+            __local float Bsub[TS][TS];
+            const int lx = get_local_id(0);
+            const int ly = get_local_id(1);
+            const int col = get_global_id(0);
+            const int row = get_global_id(1);
+            float acc = 0.0f;
+            for (int t = 0; t < K; t += TS) {
+                const int a_col = t + lx;
+                const int b_row = t + ly;
+                Asub[ly][lx] = (row < M && a_col < K) ? A[row * K + a_col] : 0.0f;
+                Bsub[ly][lx] = (b_row < K && col < N) ? B[b_row * N + col] : 0.0f;
+                barrier(CLK_LOCAL_MEM_FENCE);
+                #pragma unroll
+                for (int k = 0; k < TS; ++k) {
+                    acc = fma(Asub[ly][k], Bsub[k][lx], acc);
+                }
+                barrier(CLK_LOCAL_MEM_FENCE);
+            }
+            if (row < M && col < N) {
+                C[row * N + col] = acc;
+            }
+        }
+        """
+
+        cl = self.wrapper.cl
+        _, kernel, cache_hit, cache_path = self._get_or_build_cached_kernel(
+            "mat_mul_tiled", kernel_src
+        )
+        C_out = np.empty((M, N), dtype=np.float32)
+
+        # CL_MEM_READ_ONLY|COPY_HOST_PTR = 36, CL_MEM_WRITE_ONLY = 2
+        err_a = ctypes.c_int32(0)
+        err_b = ctypes.c_int32(0)
+        err_c = ctypes.c_int32(0)
+        buf_a = cl.clCreateBuffer(
+            self._ctx, 36, ctypes.c_size_t(A_c.nbytes),
+            A_c.ctypes.data_as(ctypes.c_void_p), ctypes.byref(err_a),
+        )
+        buf_b = cl.clCreateBuffer(
+            self._ctx, 36, ctypes.c_size_t(B_c.nbytes),
+            B_c.ctypes.data_as(ctypes.c_void_p), ctypes.byref(err_b),
+        )
+        buf_c = cl.clCreateBuffer(
+            self._ctx, 2, ctypes.c_size_t(C_out.nbytes),
+            None, ctypes.byref(err_c),
+        )
+        if not buf_a or not buf_b or not buf_c or err_a.value or err_b.value or err_c.value:
+            for b in (buf_a, buf_b, buf_c):
+                if b:
+                    cl.clReleaseMemObject(b)
+            raise RuntimeError("clCreateBuffer failed in execute_dense_gemm")
+
+        evt = ctypes.c_void_p(None)
+        gpu_nanoseconds = 0
+        try:
+            m_i = ctypes.c_int32(M)
+            k_i = ctypes.c_int32(K)
+            n_i = ctypes.c_int32(N)
+            ptr_sz = ctypes.sizeof(ctypes.c_void_p)
+            int_sz = ctypes.sizeof(ctypes.c_int32)
+            cl.clSetKernelArg(kernel, 0, ptr_sz, ctypes.byref(ctypes.c_void_p(buf_a)))
+            cl.clSetKernelArg(kernel, 1, ptr_sz, ctypes.byref(ctypes.c_void_p(buf_b)))
+            cl.clSetKernelArg(kernel, 2, ptr_sz, ctypes.byref(ctypes.c_void_p(buf_c)))
+            cl.clSetKernelArg(kernel, 3, int_sz, ctypes.byref(m_i))
+            cl.clSetKernelArg(kernel, 4, int_sz, ctypes.byref(k_i))
+            cl.clSetKernelArg(kernel, 5, int_sz, ctypes.byref(n_i))
+
+            global_ws = (ctypes.c_size_t * 2)(((N + 15) // 16) * 16, ((M + 15) // 16) * 16)
+            local_ws = (ctypes.c_size_t * 2)(16, 16)
+            rc = cl.clEnqueueNDRangeKernel(
+                self._queue, kernel, 2, None, global_ws, local_ws, 0, None, ctypes.byref(evt)
+            )
+            if rc != 0:
+                raise RuntimeError(f"clEnqueueNDRangeKernel failed for mat_mul_tiled: err={rc}")
+
+            cl.clFinish(self._queue)
+            if evt.value:
+                t0 = ctypes.c_uint64(0)
+                t1 = ctypes.c_uint64(0)
+                cl.clGetEventProfilingInfo(evt, 0x1282, ctypes.sizeof(t0), ctypes.byref(t0), None)
+                cl.clGetEventProfilingInfo(evt, 0x1283, ctypes.sizeof(t1), ctypes.byref(t1), None)
+                if t1.value >= t0.value:
+                    gpu_nanoseconds = int(t1.value - t0.value)
+
+            cl.clEnqueueReadBuffer(
+                self._queue, buf_c, 1, 0, ctypes.c_size_t(C_out.nbytes),
+                C_out.ctypes.data_as(ctypes.c_void_p), 0, None, None,
+            )
+        finally:
+            if evt.value:
+                cl.clReleaseEvent(evt)
+            cl.clReleaseMemObject(buf_a)
+            cl.clReleaseMemObject(buf_b)
+            cl.clReleaseMemObject(buf_c)
+
+        t_end = time.perf_counter()
+        e2e_lat_ms = (t_end - t_start) * 1000.0
+        kernel_lat_ms = gpu_nanoseconds / 1e6 if gpu_nanoseconds > 0 else e2e_lat_ms
+
+        sample_rows = M if (M * K * N) <= 4_194_304 else min(M, 16)
+        ref = A_c[:sample_rows] @ B_c
+        diff = float(np.max(np.abs(C_out[:sample_rows] - ref)))
+        denom = max(float(np.max(np.abs(ref))), 1e-6)
+        rel_err = diff / denom
+        verified = rel_err <= 1e-3
+
+        res = KernelExecutionResult(
+            kernel_name="mat_mul_tiled",
+            device_name=self.device_info.device_name,
+            elements_processed=int(M * K * N),
+            kernel_latency_ms=kernel_lat_ms,
+            end_to_end_latency_ms=e2e_lat_ms,
+            max_numerical_error=rel_err,
+            verified=verified,
+            bytes_transferred=int(A_c.nbytes + B_c.nbytes + C_out.nbytes),
+            execution_backend="INTEL_OPENCL_IGPU",
+            metadata={
+                "M": int(M),
+                "K": int(K),
+                "N": int(N),
+                "gpu_nanoseconds": gpu_nanoseconds,
+                "cache_hit": bool(cache_hit),
+                "cache_path": cache_path,
+                "driver_version": self.device_info.driver_version,
+            },
+        )
+        return (res, C_out) if return_array else res
+
+    def execute_ozaki_fp64_via_fp32_matmul(
+        self,
+        A: np.ndarray,
+        B: np.ndarray,
+        num_slices: int = 6,
+    ):
+        """
+        Compute high-precision FP64 matrix multiplication via Ozaki integer-exact
+        mantissa slicing executed as FP32 OpenCL GEMMs on Intel UHD Graphics
+        (which lacks native cl_khr_fp64).
+        """
+        A_f64 = np.ascontiguousarray(A, dtype=np.float64)
+        B_f64 = np.ascontiguousarray(B, dtype=np.float64)
+        if A_f64.ndim != 2 or B_f64.ndim != 2 or A_f64.shape[1] != B_f64.shape[0]:
+            raise ValueError(f"Incompatible shapes for Ozaki GEMM: {A_f64.shape} vs {B_f64.shape}")
+
+        M, K = A_f64.shape
+        _, N = B_f64.shape
+        t_start = time.perf_counter()
+
+        # Choose bit width b per slice so K * (2^b)^2 <= 2^23 (exact in FP32 significand)
+        k_bits = int(np.ceil(np.log2(max(K, 2))))
+        b_bits = max(4, min(8, (22 - k_bits) // 2))
+        q_scale = float(1 << b_bits)
+        next_scale = float(1 << (b_bits + 1))
+
+        # Per-row scaling on A and per-column scaling on B using exact powers of 2
+        row_max = np.max(np.abs(A_f64), axis=1, keepdims=True)
+        row_max = np.where(row_max == 0.0, 1.0, row_max)
+        _, row_exp = np.frexp(row_max)
+        pow2_rowA = np.ldexp(np.ones_like(row_max), row_exp)
+
+        col_max = np.max(np.abs(B_f64), axis=0, keepdims=True)
+        col_max = np.where(col_max == 0.0, 1.0, col_max)
+        _, col_exp = np.frexp(col_max)
+        pow2_colB = np.ldexp(np.ones_like(col_max), col_exp)
+
+        A_rem = A_f64 / pow2_rowA
+        B_rem = B_f64 / pow2_colB
+
+        A_slices = []
+        B_slices = []
+        rem_a = A_rem * q_scale
+        rem_b = B_rem * q_scale
+        for _ in range(max(1, int(num_slices))):
+            qa = np.rint(rem_a)
+            qb = np.rint(rem_b)
+            A_slices.append(qa.astype(np.float32))
+            B_slices.append(qb.astype(np.float32))
+            rem_a = (rem_a - qa) * next_scale
+            rem_b = (rem_b - qb) * next_scale
+
+        C_norm = np.zeros((M, N), dtype=np.float64)
+        total_gpu_ns = 0
+        total_bytes = 0
+        backend_used = "CPU_NUMPY_FALLBACK"
+        dev_name = "CPU Fallback"
+
+        # Sum from smallest magnitude cross-terms up to (0, 0) for cleanest FP64 sum
+        pairs = []
+        n_s = len(A_slices)
+        for s_sum in range(n_s - 1, -1, -1):
+            for i in range(s_sum + 1):
+                j = s_sum - i
+                pairs.append((i, j))
+
+        for i, j in pairs:
+            step_res, p_ij = self.execute_dense_gemm(A_slices[i], B_slices[j], return_array=True)
+            exp_shift = -((b_bits + i * (b_bits + 1)) + (b_bits + j * (b_bits + 1)))
+            C_norm += np.ldexp(p_ij.astype(np.float64), exp_shift)
+            total_gpu_ns += int(step_res.metadata.get("gpu_nanoseconds", 0))
+            total_bytes += int(step_res.bytes_transferred)
+            backend_used = step_res.execution_backend
+            dev_name = step_res.device_name
+
+        C_out = (C_norm * pow2_rowA) * pow2_colB
+        t_end = time.perf_counter()
+        e2e_lat_ms = (t_end - t_start) * 1000.0
+
+        sample_rows = M if (M * K * N) <= 2_097_152 else min(M, 16)
+        ref = A_f64[:sample_rows] @ B_f64
+        diff = float(np.max(np.abs(C_out[:sample_rows] - ref)))
+        denom = max(float(np.max(np.abs(ref))), 1e-12)
+        rel_err = diff / denom
+        verified = rel_err <= 1e-6
+
+        res = KernelExecutionResult(
+            kernel_name="ozaki_fp64_via_fp32_matmul",
+            device_name=dev_name,
+            elements_processed=int(M * K * N),
+            kernel_latency_ms=total_gpu_ns / 1e6 if total_gpu_ns > 0 else e2e_lat_ms,
+            end_to_end_latency_ms=e2e_lat_ms,
+            max_numerical_error=rel_err,
+            verified=verified,
+            bytes_transferred=total_bytes,
+            execution_backend=backend_used,
+            metadata={
+                "M": int(M),
+                "K": int(K),
+                "N": int(N),
+                "num_slices": int(n_s),
+                "slice_pairs": len(pairs),
+                "bits_per_slice": int(b_bits),
+                "gpu_nanoseconds": total_gpu_ns,
+                "fp64_native": False,
+            },
+        )
+        return res, C_out
+
     def close(self) -> None:
         if self.wrapper.available and self.wrapper.cl:
             cl = self.wrapper.cl
+            if hasattr(self, "_kernel_cache") and self._kernel_cache:
+                for prog, kern in self._kernel_cache.values():
+                    if kern is not None:
+                        cl.clReleaseKernel(kern)
+                    if prog is not None:
+                        cl.clReleaseProgram(prog)
+                self._kernel_cache.clear()
             if self._queue is not None:
                 cl.clReleaseCommandQueue(self._queue)
                 self._queue = None

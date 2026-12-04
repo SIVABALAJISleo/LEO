@@ -1,0 +1,45 @@
+//
+// Real NVIDIA PTX 8.4 (sm_89) 64-bit Double Precision AXPY Kernel:
+//   y[i] = fma(alpha, x[i], y[i]) in IEEE FP64
+//   Lowers to native AVX2 double on CPU and error-free Veltkamp/Dekker
+//   FP64-via-FP32 (df64) on OpenCL C 1.2 without requiring hardware FP64 ALUs.
+//
+.version 8.4
+.target sm_89
+.address_size 64
+
+.visible .entry ozaki_axpy_f64(
+    .param .u64 param_x,
+    .param .u64 param_y,
+    .param .f64 param_alpha,
+    .param .u32 param_N
+)
+{
+    .reg .pred %p<2>;
+    .reg .b32  %r<6>;
+    .reg .b64  %rd<6>;
+    .reg .f64  %fd<4>;
+
+    ld.param.u64 %rd1, [param_x];
+    ld.param.u64 %rd2, [param_y];
+    ld.param.f64 %fd1, [param_alpha];
+    ld.param.u32 %r1,  [param_N];
+
+    mov.u32 %r2, %ctaid.x;
+    mov.u32 %r3, %ntid.x;
+    mov.u32 %r4, %tid.x;
+    mad.lo.s32 %r5, %r2, %r3, %r4;
+    setp.ge.s32 %p1, %r5, %r1;
+    @%p1 bra $L_EXIT;
+
+    mul.wide.s32 %rd3, %r5, 8;
+    add.s64 %rd4, %rd1, %rd3;
+    ld.global.f64 %fd2, [%rd4];
+    add.s64 %rd5, %rd2, %rd3;
+    ld.global.f64 %fd3, [%rd5];
+    fma.rn.f64 %fd3, %fd1, %fd2, %fd3;
+    st.global.f64 [%rd5], %fd3;
+
+$L_EXIT:
+    ret;
+}

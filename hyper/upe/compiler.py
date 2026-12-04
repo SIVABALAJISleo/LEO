@@ -102,19 +102,25 @@ class SearchSpaceCompiler:
                 })
                 continue
 
-            # Quick trial execution to measure latency
+            # Warmup + quick trial execution to measure latency without cold/GC microsecond noise
             trial_times: List[float] = []
             exec_ok = True
             err_msg = ""
-            for _ in range(cfg.benchmark_repetitions):
-                try:
-                    t_trial = time.perf_counter()
-                    out, _ = cand.transform_fn(inputs)
-                    trial_times.append((time.perf_counter() - t_trial) * 1000.0)
-                except Exception as e:
-                    exec_ok = False
-                    err_msg = str(e)
-                    break
+            try:
+                _ = cand.transform_fn(inputs)
+            except Exception as e:
+                exec_ok = False
+                err_msg = str(e)
+            if exec_ok:
+                for _ in range(cfg.benchmark_repetitions):
+                    try:
+                        t_trial = time.perf_counter()
+                        out, _ = cand.transform_fn(inputs)
+                        trial_times.append((time.perf_counter() - t_trial) * 1000.0)
+                    except Exception as e:
+                        exec_ok = False
+                        err_msg = str(e)
+                        break
 
             if not exec_ok:
                 rejected_count += 1
@@ -128,8 +134,9 @@ class SearchSpaceCompiler:
                 continue
 
             median_lat_ms = float(np.median(trial_times)) if trial_times else 10.0
-            # Score: higher speedup & lower latency is preferred
-            score = cand.estimated_speedup / max(0.01, median_lat_ms)
+            # Score: higher speedup & lower latency preferred, floored at 0.25 ms so
+            # microsecond interpreter jitter does not invert valid algorithmic shortcuts.
+            score = cand.estimated_speedup / max(0.25, median_lat_ms)
             valid_candidates.append((score, cand))
 
             evaluated_list.append({

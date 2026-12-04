@@ -1,8 +1,8 @@
 {
   "proof_version": "2.0-ULTRA-SONIC",
-  "timestamp": 1795604247.3016043,
-  "original_representation_hash": "02cf2050a29460542805c3a72318e731eefc238021e01b2e564de2f9f92d98af",
-  "candidate_representation_hash": "02cf2050a29460542805c3a72318e731eefc238021e01b2e564de2f9f92d98af",
+  "timestamp": 1796376011.629182,
+  "original_representation_hash": "af9066c4ddd5c897b47fd9c3ba20c95b537add025e655786c5087c682f5ee333",
+  "candidate_representation_hash": "af9066c4ddd5c897b47fd9c3ba20c95b537add025e655786c5087c682f5ee333",
   "transformation_chain": [
     "CANONICAL_BASELINE"
   ],
@@ -70,8 +70,8 @@
       "ADVERSARIAL_COUNTEREXAMPLE_HUNTING",
       "CONTRACT_EXACTNESS_COMPLIANCE"
     ],
-    "proof_hash": "f8acaf69af92390e609549279adc8846ed3bd741241754559ec7f08cc754dee7",
-    "timestamp": 1795604247.3013694
+    "proof_hash": "e1c8d053b6eece0cd0f80ba7e8b44870af2e0fc5972adc92caf01225bfad460d",
+    "timestamp": 1796376011.6289504
   },
   "resource_measurements": {
     "latency_ms": 1.1,

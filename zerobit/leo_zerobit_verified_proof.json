@@ -7,9 +7,9 @@
   ],
   "fp32_weight_mb": 64.0,
   "zerobit_packed_mb": 4.0,
-  "baseline_dense_fp32_median_ms": 2.139,
+  "baseline_dense_fp32_median_ms": 2.851,
   "build_info": {
-    "compiler": "gcc+avx2+omp",
+    "compiler": "precompiled_reuse",
     "binary": "C:\\Users\\sivab\\OneDrive\\Documents\\HYPER\\zerobit\\leo_zerobit_kernel.dll",
     "vpshufb_verified_in_disassembly": true
   },
@@ -21,8 +21,8 @@
       "active_groups": "1024/1024",
       "weight_mb_read": 4.0,
       "memory_traffic_reduction_vs_fp32": 16.0,
-      "leo_cpu_avx2_median_ms": 0.342,
-      "speedup_vs_dense_fp32_cpu": 6.25,
+      "leo_cpu_avx2_median_ms": 0.279,
+      "speedup_vs_dense_fp32_cpu": 10.22,
       "max_abs_integer_error": 0,
       "sha256_exact_match": true,
       "passed": true
@@ -32,8 +32,8 @@
       "active_groups": "153/1024",
       "weight_mb_read": 0.598,
       "memory_traffic_reduction_vs_fp32": 107.1,
-      "leo_cpu_avx2_median_ms": 0.207,
-      "speedup_vs_dense_fp32_cpu": 10.36,
+      "leo_cpu_avx2_median_ms": 0.176,
+      "speedup_vs_dense_fp32_cpu": 16.24,
       "max_abs_integer_error": 0,
       "sha256_exact_match": true,
       "passed": true
@@ -43,8 +43,8 @@
       "active_groups": "51/1024",
       "weight_mb_read": 0.199,
       "memory_traffic_reduction_vs_fp32": 321.3,
-      "leo_cpu_avx2_median_ms": 0.19,
-      "speedup_vs_dense_fp32_cpu": 11.28,
+      "leo_cpu_avx2_median_ms": 0.159,
+      "speedup_vs_dense_fp32_cpu": 17.93,
       "max_abs_integer_error": 0,
       "sha256_exact_match": true,
       "passed": true
@@ -53,10 +53,10 @@
       "igpu_dispatched": true,
       "device_name": "Intel(R) UHD Graphics",
       "compute_units": 48,
-      "igpu_full_median_ms": 0.98,
+      "igpu_full_median_ms": 0.724,
       "igpu_max_int_error": 0,
       "hybrid_split_tiles": "CPU=5/8, iGPU=3/8",
-      "hybrid_simultaneous_median_ms": 3.975,
+      "hybrid_simultaneous_median_ms": 12.39,
       "hybrid_max_int_error": 0,
       "hybrid_sha256_exact_match": true,
       "verified_exact": true

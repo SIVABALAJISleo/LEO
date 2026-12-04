@@ -779,5 +779,148 @@
     "minimized_input_representation": "Divergence 8.00000e+00",
     "violated_assumption": "Verification divergence: error 8.000000 exceeded tolerance 1e-05",
     "timestamp": 1795604838.8575222
+  },
+  {
+    "counterexample_id": "cx-7359f9d1",
+    "candidate_id": "AVX2_CACHE_BLOCKED_BLAS",
+    "workload_id": "gemm_test_fallback",
+    "failure_mode": "PRECISION_DIVERGENCE",
+    "divergence": 0.0,
+    "input_representation": "Adversarial input for gemm_test_fallback",
+    "minimized_input_representation": "Divergence 0.00000e+00",
+    "violated_assumption": "Output diverged from reference oracle. Error: 998.000000 (Tolerance: 0.000010)",
+    "timestamp": 1796279589.8697917
+  },
+  {
+    "counterexample_id": "cx-03b546fe",
+    "candidate_id": "AVX2_CACHE_BLOCKED_BLAS",
+    "workload_id": "fail_closed_test",
+    "failure_mode": "NUMERICAL_INSTABILITY",
+    "divergence": 100.0,
+    "input_representation": "Adversarial input for fail_closed_test",
+    "minimized_input_representation": "Divergence 1.00000e+02",
+    "violated_assumption": "Output diverged from reference oracle. Error: 100.000000 (Tolerance: 0.000010)",
+    "timestamp": 1796279590.1110322
+  },
+  {
+    "counterexample_id": "cx-739879e8",
+    "candidate_id": "AVX2_CACHE_BLOCKED_BLAS",
+    "workload_id": "gemm_test_fallback",
+    "failure_mode": "PRECISION_DIVERGENCE",
+    "divergence": 0.0,
+    "input_representation": "Adversarial input for gemm_test_fallback",
+    "minimized_input_representation": "Divergence 0.00000e+00",
+    "violated_assumption": "Output diverged from reference oracle. Error: 998.000000 (Tolerance: 0.000010)",
+    "timestamp": 1796281090.6098363
+  },
+  {
+    "counterexample_id": "cx-e59fe848",
+    "candidate_id": "AVX2_CACHE_BLOCKED_BLAS",
+    "workload_id": "fail_closed_test",
+    "failure_mode": "NUMERICAL_INSTABILITY",
+    "divergence": 100.0,
+    "input_representation": "Adversarial input for fail_closed_test",
+    "minimized_input_representation": "Divergence 1.00000e+02",
+    "violated_assumption": "Output diverged from reference oracle. Error: 100.000000 (Tolerance: 0.000010)",
+    "timestamp": 1796281090.667291
+  },
+  {
+    "counterexample_id": "cx-0b3925d5",
+    "candidate_id": "AVX2_CACHE_BLOCKED_BLAS",
+    "workload_id": "test_corpus_integration",
+    "failure_mode": "NUMERICAL_INSTABILITY",
+    "divergence": 50.0,
+    "input_representation": "Adversarial input for test_corpus_integration",
+    "minimized_input_representation": "Divergence 5.00000e+01",
+    "violated_assumption": "Output diverged from reference oracle. Error: 50.000000 (Tolerance: 0.000010)",
+    "timestamp": 1796281096.6476567
+  },
+  {
+    "counterexample_id": "cx-c939fc03",
+    "candidate_id": "cand-flawed-transpose",
+    "workload_id": "wl-mat-inv",
+    "failure_mode": "PRECISION_DIVERGENCE",
+    "divergence": 6479.7999999986005,
+    "input_representation": "Ill-conditioned Hilbert matrix (shape=(4, 4))",
+    "minimized_input_representation": "Scalar slice divergence 6.4798e+03",
+    "violated_assumption": "Candidate assumes well-behaved dynamic range; violated under Ill-conditioned Hilbert matrix.",
+    "timestamp": 1796320743.2692204
+  },
+  {
+    "counterexample_id": "cx-0dfe78a8",
+    "candidate_id": "CPU_AVX2_BLAS",
+    "workload_id": "tony_stark_adversarial_test",
+    "failure_mode": "NUMERICAL_INSTABILITY",
+    "divergence": 8.0,
+    "input_representation": "Adversarial input for tony_stark_adversarial_test",
+    "minimized_input_representation": "Divergence 8.00000e+00",
+    "violated_assumption": "Verification divergence: error 8.000000 exceeded tolerance 1e-05",
+    "timestamp": 1796321003.351455
+  },
+  {
+    "counterexample_id": "cx-11a9fcf5",
+    "candidate_id": "AVX2_CACHE_BLOCKED_BLAS",
+    "workload_id": "gemm_test_fallback",
+    "failure_mode": "PRECISION_DIVERGENCE",
+    "divergence": 0.0,
+    "input_representation": "Adversarial input for gemm_test_fallback",
+    "minimized_input_representation": "Divergence 0.00000e+00",
+    "violated_assumption": "Output diverged from reference oracle. Error: 998.000000 (Tolerance: 0.000010)",
+    "timestamp": 1796375656.2850258
+  },
+  {
+    "counterexample_id": "cx-419847b9",
+    "candidate_id": "AVX2_CACHE_BLOCKED_BLAS",
+    "workload_id": "fail_closed_test",
+    "failure_mode": "NUMERICAL_INSTABILITY",
+    "divergence": 100.0,
+    "input_representation": "Adversarial input for fail_closed_test",
+    "minimized_input_representation": "Divergence 1.00000e+02",
+    "violated_assumption": "Output diverged from reference oracle. Error: 100.000000 (Tolerance: 0.000010)",
+    "timestamp": 1796375656.836554
+  },
+  {
+    "counterexample_id": "cx-b1f77487",
+    "candidate_id": "AVX2_CACHE_BLOCKED_BLAS",
+    "workload_id": "test_corpus_integration",
+    "failure_mode": "NUMERICAL_INSTABILITY",
+    "divergence": 50.0,
+    "input_representation": "Adversarial input for test_corpus_integration",
+    "minimized_input_representation": "Divergence 5.00000e+01",
+    "violated_assumption": "Output diverged from reference oracle. Error: 50.000000 (Tolerance: 0.000010)",
+    "timestamp": 1796375671.9891138
+  },
+  {
+    "counterexample_id": "cx-52e486e6",
+    "candidate_id": "cand-flawed-transpose",
+    "workload_id": "wl-mat-inv",
+    "failure_mode": "PRECISION_DIVERGENCE",
+    "divergence": 6479.7999999986005,
+    "input_representation": "Ill-conditioned Hilbert matrix (shape=(4, 4))",
+    "minimized_input_representation": "Scalar slice divergence 6.4798e+03",
+    "violated_assumption": "Candidate assumes well-behaved dynamic range; violated under Ill-conditioned Hilbert matrix.",
+    "timestamp": 1796376348.0363975
+  },
+  {
+    "counterexample_id": "cx-bdf0ec7c",
+    "candidate_id": "cand-flawed-transpose",
+    "workload_id": "wl-mat-inv",
+    "failure_mode": "PRECISION_DIVERGENCE",
+    "divergence": 6479.7999999986005,
+    "input_representation": "Ill-conditioned Hilbert matrix (shape=(4, 4))",
+    "minimized_input_representation": "Scalar slice divergence 6.4798e+03",
+    "violated_assumption": "Candidate assumes well-behaved dynamic range; violated under Ill-conditioned Hilbert matrix.",
+    "timestamp": 1796376972.8173144
+  },
+  {
+    "counterexample_id": "cx-2011ed69",
+    "candidate_id": "CPU_AVX2_BLAS",
+    "workload_id": "tony_stark_adversarial_test",
+    "failure_mode": "NUMERICAL_INSTABILITY",
+    "divergence": 8.0,
+    "input_representation": "Adversarial input for tony_stark_adversarial_test",
+    "minimized_input_representation": "Divergence 8.00000e+00",
+    "violated_assumption": "Verification divergence: error 8.000000 exceeded tolerance 1e-05",
+    "timestamp": 1796377187.855146
   }
 ]

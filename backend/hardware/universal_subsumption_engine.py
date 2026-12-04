@@ -163,50 +163,44 @@ class IndependentVerifier:
         M, K = A.shape
         _, N = B.shape
 
-        max_rel_diff = 0.0
+        # Batched Rademacher matrix probe R in {-1, +1}^(N x num_trials):
+        # mathematically identical 2^-k failure probability while cutting float64 conversions k-fold.
+        R = rng.choice([-1.0, 1.0], size=(N, num_trials)).astype(np.float64)
 
-        for _ in range(num_trials):
-            r = rng.choice([-1.0, 1.0], size=(N, 1)).astype(np.float64)
+        if isinstance(B, np.memmap) or B.shape[0] > 4096:
+            BR = np.zeros((K, num_trials), dtype=np.float64)
+            chunk = 2048
+            for k_idx in range(0, K, chunk):
+                k_end = min(k_idx + chunk, K)
+                BR[k_idx:k_end] = np.asarray(B[k_idx:k_end, :], dtype=np.float64) @ R
+        else:
+            BR = np.asarray(B, dtype=np.float64) @ R
 
-            # Compute Br = B @ r in O(K * N)
-            if isinstance(B, np.memmap) or B.shape[0] > 4096:
-                Br = np.zeros((K, 1), dtype=np.float64)
-                chunk = 2048
-                for k_idx in range(0, K, chunk):
-                    k_end = min(k_idx + chunk, K)
-                    Br[k_idx:k_end] = np.asarray(B[k_idx:k_end, :], dtype=np.float64) @ r
-            else:
-                Br = np.asarray(B, dtype=np.float64) @ r
+        if isinstance(A, np.memmap) or A.shape[0] > 4096:
+            ABR = np.zeros((M, num_trials), dtype=np.float64)
+            chunk = 2048
+            for m_idx in range(0, M, chunk):
+                m_end = min(m_idx + chunk, M)
+                ABR[m_idx:m_end] = np.asarray(A[m_idx:m_end, :], dtype=np.float64) @ BR
+        else:
+            ABR = np.asarray(A, dtype=np.float64) @ BR
 
-            # Compute ABr = A @ (B @ r) in O(M * K)
-            if isinstance(A, np.memmap) or A.shape[0] > 4096:
-                ABr = np.zeros((M, 1), dtype=np.float64)
-                chunk = 2048
-                for m_idx in range(0, M, chunk):
-                    m_end = min(m_idx + chunk, M)
-                    ABr[m_idx:m_end] = np.asarray(A[m_idx:m_end, :], dtype=np.float64) @ Br
-            else:
-                ABr = np.asarray(A, dtype=np.float64) @ Br
+        if isinstance(C, np.memmap) or C.shape[0] > 4096:
+            CR = np.zeros((M, num_trials), dtype=np.float64)
+            chunk = 2048
+            for m_idx in range(0, M, chunk):
+                m_end = min(m_idx + chunk, M)
+                CR[m_idx:m_end] = np.asarray(C[m_idx:m_end, :], dtype=np.float64) @ R
+        else:
+            CR = np.asarray(C, dtype=np.float64) @ R
 
-            # Compute Cr = C @ r in O(M * N)
-            if isinstance(C, np.memmap) or C.shape[0] > 4096:
-                Cr = np.zeros((M, 1), dtype=np.float64)
-                chunk = 2048
-                for m_idx in range(0, M, chunk):
-                    m_end = min(m_idx + chunk, M)
-                    Cr[m_idx:m_end] = np.asarray(C[m_idx:m_end, :], dtype=np.float64) @ r
-            else:
-                Cr = np.asarray(C, dtype=np.float64) @ r
+        diff_norms = np.linalg.norm(ABR - CR, axis=0)
+        abr_norms = np.maximum(1e-12, np.linalg.norm(ABR, axis=0))
+        rel_diffs = diff_norms / abr_norms
+        max_rel_diff = float(np.max(rel_diffs)) if len(rel_diffs) else 0.0
 
-            diff = ABr - Cr
-            diff_norm = float(np.linalg.norm(diff))
-            abr_norm = float(np.linalg.norm(ABr))
-
-            rel_diff = diff_norm / max(1e-12, abr_norm)
-            if rel_diff > max_rel_diff:
-                max_rel_diff = rel_diff
-
-            if rel_diff > epsilon:
+        for rd in rel_diffs:
+            if float(rd) > epsilon:
                 return False, max_rel_diff
 
         return True, max_rel_diff

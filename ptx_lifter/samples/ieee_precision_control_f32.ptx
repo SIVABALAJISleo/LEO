@@ -1,0 +1,68 @@
+//
+// Real NVIDIA PTX 8.4 (sm_89) IEEE-754 Precision Edge-Semantics Kernel:
+//   - Non-contracted mul.rn.f32 + add.rn.f32 (forbidden from fusing into FMA)
+//   - Subnormal Flush-to-Zero (.ftz) on add.rn.ftz.f32
+//   - Directed IEEE rounding modes: add.rz.f32 (toward zero), add.rp.f32 (+inf), add.rm.f32 (-inf)
+//
+.version 8.4
+.target sm_89
+.address_size 64
+
+.visible .entry ieee_precision_control_f32(
+    .param .u64 param_a,
+    .param .u64 param_b,
+    .param .u64 param_c,
+    .param .u64 param_out_nocontract,
+    .param .u64 param_out_rz,
+    .param .u64 param_out_ftz,
+    .param .u32 param_N
+)
+{
+    .reg .pred %p<2>;
+    .reg .b32  %r<6>;
+    .reg .b64  %rd<10>;
+    .reg .f32  %f<10>;
+
+    ld.param.u64 %rd1, [param_a];
+    ld.param.u64 %rd2, [param_b];
+    ld.param.u64 %rd3, [param_c];
+    ld.param.u64 %rd4, [param_out_nocontract];
+    ld.param.u64 %rd5, [param_out_rz];
+    ld.param.u64 %rd6, [param_out_ftz];
+    ld.param.u32 %r1,  [param_N];
+
+    mov.u32 %r2, %ctaid.x;
+    mov.u32 %r3, %ntid.x;
+    mov.u32 %r4, %tid.x;
+    mad.lo.s32 %r5, %r2, %r3, %r4;
+    setp.ge.s32 %p1, %r5, %r1;
+    @%p1 bra $L_EXIT;
+
+    mul.wide.s32 %rd7, %r5, 4;
+
+    add.s64 %rd8, %rd1, %rd7;
+    ld.global.f32 %f1, [%rd8];
+    add.s64 %rd8, %rd2, %rd7;
+    ld.global.f32 %f2, [%rd8];
+    add.s64 %rd8, %rd3, %rd7;
+    ld.global.f32 %f3, [%rd8];
+
+    // 1. Strict double-rounded a*b + c (no FMA contraction)
+    mul.rn.f32 %f4, %f1, %f2;
+    add.rn.f32 %f5, %f4, %f3;
+    add.s64 %rd9, %rd4, %rd7;
+    st.global.f32 [%rd9], %f5;
+
+    // 2. Round-toward-zero addition (a + b)
+    add.rz.f32 %f6, %f1, %f2;
+    add.s64 %rd9, %rd5, %rd7;
+    st.global.f32 [%rd9], %f6;
+
+    // 3. Flush-to-zero (.ftz) addition (a + b)
+    add.rn.ftz.f32 %f7, %f1, %f2;
+    add.s64 %rd9, %rd6, %rd7;
+    st.global.f32 [%rd9], %f7;
+
+$L_EXIT:
+    ret;
+}

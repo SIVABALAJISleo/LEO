@@ -1,1 +1,1 @@
-{"SYMBOLIC": {"priority": 9, "calls": 3042}, "SEMANTIC": {"priority": 2, "calls": 34}, "MMAP": {"priority": 1, "calls": 116}, "PREDICTED": {"priority": 1, "calls": 50}}
+{"SYMBOLIC": {"priority": 4, "calls": 3160}, "SEMANTIC": {"priority": 2, "calls": 34}, "MMAP": {"priority": 1, "calls": 122}, "PREDICTED": {"priority": 1, "calls": 53}}

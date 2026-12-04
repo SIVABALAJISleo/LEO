@@ -1,0 +1,130 @@
+{
+  "module": "media_qsv",
+  "host": "Windows 11 | Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+  "capabilities": {
+    "ffmpeg_found": true,
+    "ffmpeg_exe": "C:\\Users\\sivab\\AppData\\Roaming\\Python\\Python313\\site-packages\\imageio_ffmpeg\\binaries\\ffmpeg-win-x86_64-v7.1.exe",
+    "qsv_encoders": [
+      "h264_qsv",
+      "hevc_qsv"
+    ],
+    "sw_encoders": [
+      "libx264",
+      "libx265"
+    ],
+    "qsv_available": true
+  },
+  "comparisons": [
+    {
+      "pair": "H264_4K",
+      "sw_codec": "libx264",
+      "qsv_codec": "h264_qsv",
+      "sw_wall_ms": 2217.4,
+      "qsv_wall_ms": 2199.22,
+      "speedup_qsv_vs_sw": 1.008,
+      "sw_cpu_time_ms": 6203.12,
+      "qsv_cpu_time_ms": 1625.0,
+      "qsv_psnr_db": 42.227,
+      "qsv_ssim": 0.99603
+    },
+    {
+      "pair": "HEVC_4K",
+      "sw_codec": "libx265",
+      "qsv_codec": "hevc_qsv",
+      "sw_wall_ms": 5540.63,
+      "qsv_wall_ms": 3475.22,
+      "speedup_qsv_vs_sw": 1.594,
+      "sw_cpu_time_ms": 14062.5,
+      "qsv_cpu_time_ms": 2156.25,
+      "qsv_psnr_db": 42.057,
+      "qsv_ssim": 0.99622
+    }
+  ],
+  "runs": [
+    {
+      "codec": "libx264",
+      "backend": "CPU_SOFTWARE_FFMPEG",
+      "resolution": "3840x2160",
+      "width": 3840,
+      "height": 2160,
+      "frames": 8,
+      "fps_target": 30,
+      "wall_ms": 2217.4,
+      "measured_fps": 3.61,
+      "cpu_time_ms": 6203.12,
+      "cpu_offload_ratio": 0.357,
+      "compressed_bytes": 427406,
+      "raw_bytes": 199065600,
+      "compression_ratio": 465.75,
+      "psnr_db": 44.475,
+      "ssim": 0.99673,
+      "joules_per_task": 99.782833,
+      "energy_source": "estimated_tdp",
+      "passed": true
+    },
+    {
+      "codec": "h264_qsv",
+      "backend": "INTEL_QSV_HARDWARE",
+      "resolution": "3840x2160",
+      "width": 3840,
+      "height": 2160,
+      "frames": 8,
+      "fps_target": 30,
+      "wall_ms": 2199.22,
+      "measured_fps": 3.64,
+      "cpu_time_ms": 1625.0,
+      "cpu_offload_ratio": 1.353,
+      "compressed_bytes": 435393,
+      "raw_bytes": 199065600,
+      "compression_ratio": 457.21,
+      "psnr_db": 42.227,
+      "ssim": 0.99603,
+      "joules_per_task": 98.964873,
+      "energy_source": "estimated_tdp",
+      "passed": true
+    },
+    {
+      "codec": "libx265",
+      "backend": "CPU_SOFTWARE_FFMPEG",
+      "resolution": "3840x2160",
+      "width": 3840,
+      "height": 2160,
+      "frames": 8,
+      "fps_target": 30,
+      "wall_ms": 5540.63,
+      "measured_fps": 1.44,
+      "cpu_time_ms": 14062.5,
+      "cpu_offload_ratio": 0.394,
+      "compressed_bytes": 257491,
+      "raw_bytes": 199065600,
+      "compression_ratio": 773.1,
+      "psnr_db": 43.645,
+      "ssim": 0.99612,
+      "joules_per_task": 249.328215,
+      "energy_source": "estimated_tdp",
+      "passed": true
+    },
+    {
+      "codec": "hevc_qsv",
+      "backend": "INTEL_QSV_HARDWARE",
+      "resolution": "3840x2160",
+      "width": 3840,
+      "height": 2160,
+      "frames": 8,
+      "fps_target": 30,
+      "wall_ms": 3475.22,
+      "measured_fps": 2.3,
+      "cpu_time_ms": 2156.25,
+      "cpu_offload_ratio": 1.612,
+      "compressed_bytes": 346170,
+      "raw_bytes": 199065600,
+      "compression_ratio": 575.05,
+      "psnr_db": 42.057,
+      "ssim": 0.99622,
+      "joules_per_task": 156.384711,
+      "energy_source": "estimated_tdp",
+      "passed": true
+    }
+  ],
+  "all_verified": true
+}

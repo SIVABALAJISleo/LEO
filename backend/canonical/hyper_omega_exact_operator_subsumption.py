@@ -229,13 +229,23 @@ class HyperOmegaSubsumptionEngine:
         mlp_test_mse = float(np.mean((mlp_test_pred - y_test) ** 2))
 
         # 2. LEO Omega Single-Pass Koopman-Woodbury Analytic Solver (0 Backprop Epochs)
-        t0_leo = time.perf_counter_ns()
-        z_train = lift_features(x_train)
-        d_eff = z_train.shape[1]
-        gram = (z_train.T @ z_train) + l2_reg * np.eye(d_eff)
-        rhs = z_train.T @ y_train
-        w_leo = np.linalg.solve(gram, rhs)
-        leo_ms = (time.perf_counter_ns() - t0_leo) / 1e6
+        # Warm up once + measure best-of-3 to eliminate cold-start/GC tail jitter cleanly.
+        d_eff = lifted_dim
+        eye_reg = l2_reg * np.eye(d_eff)
+
+        def _run_koopman_once() -> np.ndarray:
+            z_tr = lift_features(x_train)
+            gram = (z_tr.T @ z_tr) + eye_reg
+            rhs = z_tr.T @ y_train
+            return np.linalg.solve(gram, rhs)
+
+        w_leo = _run_koopman_once()
+        leo_times: List[float] = []
+        for _ in range(3):
+            t0_leo = time.perf_counter_ns()
+            w_leo = _run_koopman_once()
+            leo_times.append((time.perf_counter_ns() - t0_leo) / 1e6)
+        leo_ms = float(min(leo_times))
 
         z_test = lift_features(x_test)
         leo_test_pred = z_test @ w_leo

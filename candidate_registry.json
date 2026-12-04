@@ -62,9 +62,9 @@
     "exactness_class": "NUMERICALLY_EQUIVALENT",
     "correctness_result": "PASS",
     "work_elimination_pct": 0.0,
-    "throughput_ops_per_sec": 29.19,
+    "throughput_ops_per_sec": 58.34,
     "provenance": "MEASURED",
     "hardware": "Intel Core i5-12450H + UHD Graphics (48 EU)",
-    "last_verified_timestamp": 1795604840.5737402
+    "last_verified_timestamp": 1796377190.2809517
   }
 ]

@@ -1,0 +1,46 @@
+{
+  "pillar": "Pillar_E2_Formal_Mathematical_Verifier",
+  "z3_solver_available": true,
+  "invariants": [
+    {
+      "invariant": "ZeroBit_Overflow_Safety",
+      "method": "z3_smt_unsat + exhaustive_65536_int16_sweep",
+      "z3_unsat_verified": true,
+      "lut_max_abs": 126,
+      "int8_safe_limit": 127,
+      "group_max_abs": 252,
+      "batch_128_acc_max_abs": 32256,
+      "int16_safe_limit": 32767,
+      "exhaustive_int16_failures": 0,
+      "passed": true
+    },
+    {
+      "invariant": "VPMADDUBSW_Zero_Int16_Saturation",
+      "method": "z3_smt_unsat + boundary_grid",
+      "z3_unsat_verified": true,
+      "max_pair_sum_abs": 32258,
+      "observed_extreme_max": 32258,
+      "int16_safe_limit": 32767,
+      "safety_margin": 509,
+      "passed": true
+    },
+    {
+      "invariant": "BitPlane_TwoTerm_CauchySchwarz_Holder_Soundness",
+      "method": "z3_nlsat_modular_lemmas_unsat",
+      "z3_unsat_verified": true,
+      "lemmas_proved": [
+        "Lemma_A_Bilinear_Error_Split_8D",
+        "Lemma_B_Cauchy_Schwarz_Lagrange_SOS",
+        "Lemma_C_Holder_Linf_L1_Coordinate",
+        "Lemma_D_TwoTerm_Contracts_A_and_B"
+      ],
+      "contracts_proved": [
+        "Contract_A_Exact_TopK_Argmax",
+        "Contract_B_Exact_ReLU"
+      ],
+      "false_pruning_possible": false,
+      "passed": true
+    }
+  ],
+  "all_verified": true
+}

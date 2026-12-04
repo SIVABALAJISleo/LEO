@@ -1,0 +1,77 @@
+{
+  "schema": "LEO_SHA256_SEAL_V1",
+  "timestamp_utc": "2026-12-04T17:22:41.049155+00:00",
+  "file_count": 14,
+  "files": [
+    {
+      "path": "leo_zerobit_kernel.c",
+      "bytes": 11018,
+      "sha256": "ba6d59d553ee1f2009f79b0229fa42b20089b8eaa74e788e905e4e1787a482aa"
+    },
+    {
+      "path": "leo_bitplane_kernel.c",
+      "bytes": 8840,
+      "sha256": "d1b4bb63fba35dfd77f524af606d450275efa95aafa5dc78df29bc86f2d2a473"
+    },
+    {
+      "path": "run_leo_zerobit_proof.py",
+      "bytes": 17969,
+      "sha256": "0542febccdbf6193d83767148e80683236bcd45e9e6a0609b0c910b20530c232"
+    },
+    {
+      "path": "stage2_hybrid_tuning.py",
+      "bytes": 14696,
+      "sha256": "e5ebef4114f62ce1c33c711026158116a1d2b2b76866d2dc3ca6628bb347ef8f"
+    },
+    {
+      "path": "stage3_bitplane_engine.py",
+      "bytes": 17293,
+      "sha256": "f42bee7458a545b6893fcc605c1770118b1144f6e9238ed074cde573eff6852e"
+    },
+    {
+      "path": "stage4_real_model_e2e.py",
+      "bytes": 15605,
+      "sha256": "0b3c01f12b0a6dae7199c70fb542977d5e4eb638d736a9d2dbdbc54d65b0541e"
+    },
+    {
+      "path": "run_leo_full_proof.py",
+      "bytes": 6363,
+      "sha256": "e4ad741102486f953906353f163857153ae58acbbba6d6a900ab55e8bc96b026"
+    },
+    {
+      "path": "README.md",
+      "bytes": 1371,
+      "sha256": "f1af12375cfcbfaf802acbd9b3a2ed04299dff74ff07c318ca672ffb4caaa974"
+    },
+    {
+      "path": "leo_zerobit_verified_proof.json",
+      "bytes": 2233,
+      "sha256": "0c8cd251a72de8cf5962b059f9eb826e29f7d485f1e0bdd0151eba16c2a60db1"
+    },
+    {
+      "path": "stage2_hybrid_calibration.json",
+      "bytes": 4936,
+      "sha256": "4871403e9ca909a9555452d995b1c47e8edee2e2ba25b793341af6cb7a279c69"
+    },
+    {
+      "path": "stage3_bitplane_verified_proof.json",
+      "bytes": 1313,
+      "sha256": "c9060d9a3b15ea1fb191eb5551c043f8efd1fe2e367a4c209243bc503438ea5e"
+    },
+    {
+      "path": "stage4_real_model_verified_proof.json",
+      "bytes": 1714,
+      "sha256": "dfc5ef6e071d1d9b87dbf2182b561c448d9a9c9c461505c39efd8cf18c435cbc"
+    },
+    {
+      "path": "leo_full_5stage_verified_proof.json",
+      "bytes": 8273,
+      "sha256": "2c98799307f156618f5d1250fb4da3f189f81c73f8ceacaae33868d1f57b3f43"
+    },
+    {
+      "path": "checkpoints/bitnet_b158_41m.safetensors",
+      "bytes": 50334664,
+      "sha256": "f194abd82c1003c34a41c3f1ceefb95c090f95d5a7173cea060acdd3c569f604"
+    }
+  ]
+}

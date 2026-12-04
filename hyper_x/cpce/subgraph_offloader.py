@@ -14,6 +14,7 @@ Coordinates inter-subgraph tensor transfers and verifies numerical parity.
 from __future__ import annotations
 
 import dataclasses
+from pathlib import Path
 import time
 from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
@@ -75,15 +76,21 @@ class OpenVINOSubgraphOffloader:
     # Empirical crossover threshold from benchmarks/igpu_tiling_tuning.py
     IGPU_DENSE_CROSSOVER_DIM: int = 768
 
-    def __init__(self):
+    def __init__(self, cache_dir: Optional[str] = None):
         self._compiled_cache: Dict[str, Any] = {}
         self.is_igpu_available: bool = False
+        self._ov_core: Optional[Any] = None
+        self.cache_dir = Path(cache_dir) if cache_dir else (Path.cwd() / ".hyper_cache" / "openvino")
 
         if _HAS_OPENVINO:
             try:
                 core = ov.Core()
+                self.cache_dir.mkdir(parents=True, exist_ok=True)
+                core.set_property({"CACHE_DIR": str(self.cache_dir)})
+                self._ov_core = core
                 self.is_igpu_available = "GPU" in core.available_devices
             except Exception:
+                self._ov_core = None
                 self.is_igpu_available = False
 
     def partition_graph(
@@ -176,9 +183,9 @@ class OpenVINOSubgraphOffloader:
         device_used = "Host CPU (AVX2)"
         c_intermediate: Optional[np.ndarray] = None
 
-        if self.is_igpu_available and _HAS_OPENVINO:
+        if self.is_igpu_available and _HAS_OPENVINO and self._ov_core is not None:
             try:
-                core = ov.Core()
+                core = self._ov_core
                 model_key = f"ov_gemm_{M}_{K}_{N}"
                 if model_key not in self._compiled_cache:
                     pA = ov.opset10.parameter(shape=[M, K], dtype=ov.Type.f32, name="A")

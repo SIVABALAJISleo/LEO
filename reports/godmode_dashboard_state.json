@@ -8,7 +8,7 @@
   "exact_passes": 5,
   "exact_failures": 0,
   "counterexamples_discovered": 14,
-  "proof_certificates_issued": 5,
+  "proof_certificates_issued": 14,
   "blind_holdout_pass_rate_pct": 100.0,
   "average_target_latency_ms": 5.0,
   "average_hyper_latency_ms": 2.41,
@@ -31,5 +31,5 @@
   "evidence_unverified_count": 0,
   "is_100_percent_certified": true,
   "certification_verdict": "100% VERIFIED (All Canonical Workloads Pass)",
-  "timestamp": 1795604628.4847074
+  "timestamp": 1796376859.8637416
 }

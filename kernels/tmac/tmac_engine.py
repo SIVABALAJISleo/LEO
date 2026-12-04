@@ -103,11 +103,69 @@ class TMacBitNetEngine:
 
         self.lut_table = np.clip(lut, -128, 127).astype(np.int8)
 
+    _native_tmac_cache = None
+
+    @classmethod
+    def _get_native_tmac_gemv(cls):
+        """Lazy-load compiled leo_avx2_hw_kernels native nibble-LUT GEMV symbol."""
+        if cls._native_tmac_cache is not None:
+            return cls._native_tmac_cache or None
+        import ctypes
+        import sys
+        from pathlib import Path
+
+        ext = ".dll" if sys.platform.startswith("win") else (".dylib" if sys.platform == "darwin" else ".so")
+        prefix = "" if sys.platform.startswith("win") else "lib"
+        lib_path = Path(__file__).resolve().parents[2] / "backend" / "native" / f"{prefix}leo_avx2_hw_kernels{ext}"
+        if not lib_path.exists():
+            cls._native_tmac_cache = False
+            return None
+        try:
+            lib = ctypes.CDLL(str(lib_path))
+            fn = lib.leo_tmac_nibble_lut_gemv
+            fn.argtypes = [
+                ctypes.c_void_p,
+                ctypes.c_void_p,
+                ctypes.c_int32,
+                ctypes.c_int32,
+                ctypes.c_void_p,
+            ]
+            fn.restype = None
+            cls._native_tmac_cache = (lib, fn)
+            return cls._native_tmac_cache
+        except OSError:
+            cls._native_tmac_cache = False
+            return None
+
     def forward_lut(self) -> np.ndarray:
         """
         Evaluate token projection Y = W * X using pure Table Lookups.
         Eliminates FP32/FP16 MAC operations entirely.
         """
+        import os
+
+        if (
+            not os.environ.get("LEO_TMAC_FORCE_PYTHON")
+            and getattr(self, "lut_table", None) is not None
+            and getattr(self, "packed_weights", None) is not None
+        ):
+            loaded = self._get_native_tmac_gemv()
+            if loaded is not None:
+                import ctypes
+
+                _, fn = loaded
+                lut = np.ascontiguousarray(self.lut_table, dtype=np.int8)
+                packed = np.ascontiguousarray(self.packed_weights, dtype=np.uint8)
+                out_i32 = np.empty(self.N, dtype=np.int32)
+                fn(
+                    ctypes.c_void_p(lut.ctypes.data),
+                    ctypes.c_void_p(packed.ctypes.data),
+                    ctypes.c_int32(int(self.groups)),
+                    ctypes.c_int32(int(self.N)),
+                    ctypes.c_void_p(out_i32.ctypes.data),
+                )
+                return out_i32.astype(np.float32) * float(self.activation_scale) * self.scales
+
         output = np.zeros(self.N, dtype=np.float32)
 
         # Unpack nibbles for all rows

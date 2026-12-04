@@ -1,9 +1,9 @@
 {
-  "certificate_id": "cert_37930d95bf8e",
-  "timestamp": 1795604840.5737402,
+  "certificate_id": "cert_5c631b93547b",
+  "timestamp": 1796377190.2809517,
   "workload_id": "pipeline_unit_test",
   "contract_hash": "b8790fb4eddb2b858750274c5db2f92de71a6fdd1110fad043a2e59d7cff1cdc",
-  "input_hash": "5798534803072119797",
+  "input_hash": "-5926688969963502694",
   "candidate_hash": "pathway_exact_reference",
   "reference_hash": "reference_blas_fp32",
   "hardware_fingerprint": "Intel Core i5-12450H + UHD Graphics (48 EU)",
@@ -17,9 +17,9 @@
   "predicted_work": 0.0,
   "reconstructed_work": 0.0,
   "verification_work": 0.0,
-  "latency": 34.257,
-  "throughput": 29.19,
-  "memory": 2001.61,
+  "latency": 17.139,
+  "throughput": 58.34,
+  "memory": 1215.65,
   "correctness": "PASS",
   "numerical_error": 0.0,
   "exact_status": "EXACT_MATCH",
@@ -39,10 +39,10 @@
   "adversarial_result": {},
   "holdout_result": {},
   "latency_samples_ms": [
-    34.257
+    17.139
   ],
-  "throughput_ops_per_sec": 29.19,
-  "memory_rss_mb": 2001.61,
+  "throughput_ops_per_sec": 58.34,
+  "memory_rss_mb": 1215.65,
   "work_reference_flops": 524288.0,
   "work_necessary_flops": 524288.0,
   "work_eliminated_ratio": 0.0,
@@ -50,5 +50,5 @@
   "provenance": "MEASURED",
   "fallback_status": "NONE",
   "verifier_version": "vNext-2.0",
-  "certificate_signature": "a5ace3c278f5e9aa68d49500fcb9f8fc2229032b092650df0e88211d4359034d"
+  "certificate_signature": "d11c3e0e852838f9102f1e16a5420f10c3fd6e158e34937578fc8eb15786930d"
 }

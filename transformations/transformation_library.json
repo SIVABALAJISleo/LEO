@@ -14,7 +14,7 @@
       "Numerical tolerance exceeded on ill-conditioned inputs"
     ],
     "proof_template": "Dual-path independent verification against textbook reference",
-    "verified_discoveries_count": 14
+    "verified_discoveries_count": 19
   },
   "CANONICAL_BASELINE": {
     "transformation_name": "CANONICAL_BASELINE",
@@ -31,7 +31,8 @@
       "SOBEL_FILTER",
       "STREAMING_VECTOR_OPS",
       "MANDELBROT_FRACTAL",
-      "SPMV_IRREGULAR_CSR"
+      "SPMV_IRREGULAR_CSR",
+      "SORT_STANDARD"
     ],
     "measured_benefit": {
       "average_speedup": 1.0
@@ -40,7 +41,7 @@
       "Numerical tolerance exceeded on ill-conditioned inputs"
     ],
     "proof_template": "Dual-path independent verification against textbook reference",
-    "verified_discoveries_count": 141
+    "verified_discoveries_count": 185
   },
   "FAST_FOURIER_CONVOLUTION": {
     "transformation_name": "FAST_FOURIER_CONVOLUTION",
@@ -51,13 +52,13 @@
       "CONV2D_STANDARD"
     ],
     "measured_benefit": {
-      "average_speedup": 1.29
+      "average_speedup": 1.38
     },
     "failure_modes": [
       "Numerical tolerance exceeded on ill-conditioned inputs"
     ],
     "proof_template": "Dual-path independent verification against textbook reference",
-    "verified_discoveries_count": 7
+    "verified_discoveries_count": 8
   },
   "HOMOTOPIC_HOARE_PRUNING": {
     "transformation_name": "HOMOTOPIC_HOARE_PRUNING",
@@ -73,13 +74,13 @@
       "CONV2D_STANDARD"
     ],
     "measured_benefit": {
-      "average_speedup": 18.55
+      "average_speedup": 7.58
     },
     "failure_modes": [
       "Numerical tolerance exceeded on ill-conditioned inputs"
     ],
     "proof_template": "Dual-path independent verification against textbook reference",
-    "verified_discoveries_count": 44
+    "verified_discoveries_count": 57
   },
   "SEMANTIC_L3_MEMOIZATION": {
     "transformation_name": "SEMANTIC_L3_MEMOIZATION",
@@ -90,13 +91,13 @@
       "SHA256_CRYPTO"
     ],
     "measured_benefit": {
-      "average_speedup": 89.73
+      "average_speedup": 74.1
     },
     "failure_modes": [
       "Numerical tolerance exceeded on ill-conditioned inputs"
     ],
     "proof_template": "Dual-path independent verification against textbook reference",
-    "verified_discoveries_count": 7
+    "verified_discoveries_count": 8
   },
   "OPERATOR_FUSION_AVX2": {
     "transformation_name": "OPERATOR_FUSION_AVX2",
@@ -107,16 +108,17 @@
       "ATTENTION_HEAD",
       "CONV2D_STANDARD",
       "SORT_STANDARD",
-      "ADVERSARIAL_HILBERT_STRESS"
+      "ADVERSARIAL_HILBERT_STRESS",
+      "SHA256_CRYPTO"
     ],
     "measured_benefit": {
-      "average_speedup": 1.18
+      "average_speedup": 26.24
     },
     "failure_modes": [
       "Numerical tolerance exceeded on ill-conditioned inputs"
     ],
     "proof_template": "Dual-path independent verification against textbook reference",
-    "verified_discoveries_count": 17
+    "verified_discoveries_count": 19
   },
   "WINOGRAD_MINIMAL_FILTERING_F23": {
     "transformation_name": "WINOGRAD_MINIMAL_FILTERING_F23",
@@ -127,12 +129,12 @@
       "CONV2D_STANDARD"
     ],
     "measured_benefit": {
-      "average_speedup": 1.42
+      "average_speedup": 1.27
     },
     "failure_modes": [
       "Numerical tolerance exceeded on ill-conditioned inputs"
     ],
     "proof_template": "Dual-path independent verification against textbook reference",
-    "verified_discoveries_count": 1
+    "verified_discoveries_count": 5
   }
 }

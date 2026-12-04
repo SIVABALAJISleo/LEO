@@ -50,6 +50,18 @@ def compile_kernel() -> Dict[str, Any]:
         if bin_str not in os.environ.get("PATH", ""):
             os.environ["PATH"] = bin_str + os.pathsep + os.environ.get("PATH", "")
 
+    # Reuse up-to-date binary cleanly (critical on Windows when DLL is already mapped in-process)
+    if C_LIB.exists() and C_LIB.stat().st_mtime >= C_SRC.stat().st_mtime:
+        vpshufb_in_asm = False
+        if shutil.which("objdump"):
+            dis = subprocess.run(["objdump", "-d", str(C_LIB)], capture_output=True, text=True)
+            vpshufb_in_asm = ("vpshufb" in dis.stdout.lower())
+        return {
+            "compiler": "precompiled_reuse",
+            "binary": str(C_LIB),
+            "vpshufb_verified_in_disassembly": vpshufb_in_asm,
+        }
+
     cmds: List[Tuple[str, List[str]]] = []
     if shutil.which("gcc"):
         cmds.append(("gcc+avx2+omp", ["gcc", "-O3", "-mavx2", "-fopenmp", "-shared", "-fPIC", str(C_SRC), "-o", str(C_LIB)]))
@@ -160,11 +172,18 @@ def run_opencl_igpu_and_hybrid_split(
         }
 
     gpu_dev = None
-    for plat in cl.get_platforms():
-        for d in plat.get_devices(device_type=cl.device_type.GPU):
-            if "intel" in d.vendor.lower() or "uhd" in d.name.lower() or gpu_dev is None:
-                gpu_dev = d
-                break
+    try:
+        plats = cl.get_platforms()
+    except Exception:
+        plats = []
+    for plat in plats:
+        try:
+            for d in plat.get_devices(device_type=cl.device_type.GPU):
+                if "intel" in d.vendor.lower() or "uhd" in d.name.lower() or gpu_dev is None:
+                    gpu_dev = d
+                    break
+        except Exception:
+            continue
         if gpu_dev is not None:
             break
 

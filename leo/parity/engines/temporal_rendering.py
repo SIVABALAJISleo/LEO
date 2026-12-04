@@ -47,9 +47,11 @@ class TemporalRenderingEngine:
         self.num_tiles_x = width // tile_size
         self.total_tiles = self.num_tiles_y * self.num_tiles_x
 
-        # Persistent history buffer for zero-allocation ping-pong reprojection
+        # Persistent history buffer & precomputed coordinate slices (eliminates per-tile np.mgrid overhead)
         self.history_buffer = np.zeros((height, width), dtype=np.float32)
         self.has_history = False
+        self._ys = np.arange(height, dtype=np.float32)[:, None]
+        self._xs = np.arange(width, dtype=np.float32)[None, :]
 
     def reset_history(self) -> None:
         self.history_buffer.fill(0)
@@ -62,8 +64,8 @@ class TemporalRenderingEngine:
         x_start = tile_x * self.tile_size
         x_end = x_start + self.tile_size
 
-        ys, xs = np.mgrid[y_start:y_end, x_start:x_end]
-        # Procedural wave field
+        ys = self._ys[y_start:y_end, :]
+        xs = self._xs[:, x_start:x_end]
         tile = (
             np.sin(xs * 0.05 + frame_time)
             * np.cos(ys * 0.05 + frame_time * 0.5)
@@ -83,17 +85,24 @@ class TemporalRenderingEngine:
         Baseline: Recomputes every single tile across the entire frame.
         """
         t0 = time.perf_counter()
-        full_frame = np.zeros((self.height, self.width), dtype=np.float32)
-
-        for ty in range(self.num_tiles_y):
-            for tx in range(self.num_tiles_x):
-                # Static tiles use fixed time 0.0; dynamic tiles use frame_time
-                is_dynamic = dynamic_tile_coords is None or (ty, tx) in dynamic_tile_coords
-                t_eval = frame_time if is_dynamic else 0.0
-                tile = self._render_tile(ty, tx, t_eval)
+        if dynamic_tile_coords is None:
+            full_frame = (
+                np.sin(self._xs * 0.05 + frame_time)
+                * np.cos(self._ys * 0.05 + frame_time * 0.5)
+                + 0.5
+            ).astype(np.float32)
+        else:
+            full_frame = (
+                np.sin(self._xs * 0.05)
+                * np.cos(self._ys * 0.05)
+                + 0.5
+            ).astype(np.float32)
+            for ty, tx in dynamic_tile_coords:
                 y_s = ty * self.tile_size
                 x_s = tx * self.tile_size
-                full_frame[y_s : y_s + self.tile_size, x_s : x_s + self.tile_size] = tile
+                full_frame[y_s : y_s + self.tile_size, x_s : x_s + self.tile_size] = self._render_tile(
+                    ty, tx, frame_time
+                )
 
         latency_ms = (time.perf_counter() - t0) * 1000.0
         return full_frame, latency_ms

@@ -1011,6 +1011,33 @@
       "tier_3_contract_parity": true,
       "tier_4_roofline_efficiency_pct": 80.87,
       "sha256": "3cc394a1fd6e49b0389a0f5e1eabe917e50b0287c5b0be89170a390f3b462b7b"
+    },
+    {
+      "subsystem": "END_TO_END_CONSTRAINT_UNLOCK_ROOF_CLOSER",
+      "timestamp_unix": 1796279586.1857107,
+      "tier_1_raw_hardware": false,
+      "tier_2_exact_computational": false,
+      "tier_3_contract_parity": true,
+      "tier_4_roofline_efficiency_pct": 81.67,
+      "sha256": "1de4373421c929e88875c51e0ec4af6202f7eca17e816553e5de0549ad2afac8"
+    },
+    {
+      "subsystem": "END_TO_END_CONSTRAINT_UNLOCK_ROOF_CLOSER",
+      "timestamp_unix": 1796281088.8493834,
+      "tier_1_raw_hardware": false,
+      "tier_2_exact_computational": false,
+      "tier_3_contract_parity": true,
+      "tier_4_roofline_efficiency_pct": 83.53,
+      "sha256": "7e0291403b39d3c8ac3bfcd80f76286671d6995d272148f0efe1dec125342129"
+    },
+    {
+      "subsystem": "END_TO_END_CONSTRAINT_UNLOCK_ROOF_CLOSER",
+      "timestamp_unix": 1796375652.016686,
+      "tier_1_raw_hardware": false,
+      "tier_2_exact_computational": false,
+      "tier_3_contract_parity": true,
+      "tier_4_roofline_efficiency_pct": 81.6,
+      "sha256": "52c863ba1bbd855de0f19480dc7258c241195e1bb6fe3e693088312bf322103c"
     }
   ],
   "end_to_end_constraint_unlock_subsystems": {

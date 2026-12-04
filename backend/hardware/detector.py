@@ -34,6 +34,13 @@ class CPUProfile:
     amx: bool = False
     neon: bool = False
     sme: bool = False          # ARM SME (Scalable Matrix Extension)
+    avx_vnni: bool = False
+    fma: bool = False
+    f16c: bool = False
+    p_cores: int = 0
+    e_cores: int = 0
+    p_core_cpus: List[int] = field(default_factory=list)
+    e_core_cpus: List[int] = field(default_factory=list)
 
 
 @dataclass
@@ -47,6 +54,60 @@ class GPUProfile:
     devices: List[str] = field(default_factory=list)
     has_nvidia: bool = False
     igpu_detected: bool = False
+    compute_units: int = 0
+    fp16_supported: bool = False
+    fp64_supported: bool = True  # Checked dynamically via OpenCL/OpenVINO
+
+
+def _probe_native_cpu_isa_and_topology() -> Optional[Dict[str, Any]]:
+    """Query exact hardware CPUID ISA bits and P/E topology via compiled C helper."""
+    import ctypes
+    from pathlib import Path
+
+    native_dir = Path(__file__).resolve().parent.parent / "native"
+    lib_name = "leo_avx2_hw_kernels.dll" if platform.system() == "Windows" else "leo_avx2_hw_kernels.so"
+    lib_path = native_dir / lib_name
+    if not lib_path.exists():
+        try:
+            from backend.native.build_native_kernels import build_all_native_kernels
+            build_all_native_kernels()
+        except Exception:
+            pass
+    if not lib_path.exists():
+        return None
+    try:
+        lib = ctypes.CDLL(str(lib_path))
+        lib.leo_probe_cpu_isa.restype = ctypes.c_uint32
+        mask = int(lib.leo_probe_cpu_isa())
+        p_c = ctypes.c_int32(0)
+        e_c = ctypes.c_int32(0)
+        p_m = ctypes.c_uint64(0)
+        e_m = ctypes.c_uint64(0)
+        lib.leo_probe_core_topology.argtypes = [
+            ctypes.POINTER(ctypes.c_int32),
+            ctypes.POINTER(ctypes.c_int32),
+            ctypes.POINTER(ctypes.c_uint64),
+            ctypes.POINTER(ctypes.c_uint64),
+        ]
+        lib.leo_probe_core_topology.restype = ctypes.c_int
+        lib.leo_probe_core_topology(ctypes.byref(p_c), ctypes.byref(e_c), ctypes.byref(p_m), ctypes.byref(e_m))
+        p_cpus = [i for i in range(64) if (p_m.value >> i) & 1]
+        e_cpus = [i for i in range(64) if (e_m.value >> i) & 1]
+        return {
+            "avx2": bool(mask & (1 << 0)),
+            "fma": bool(mask & (1 << 1)),
+            "f16c": bool(mask & (1 << 2)),
+            "avx_vnni": bool(mask & (1 << 3)),
+            "avx512": bool(mask & (1 << 4)),
+            "avx512_vnni": bool(mask & (1 << 5)),
+            "amx": bool(mask & (1 << 6)),
+            "p_cores": int(p_c.value),
+            "e_cores": int(e_c.value),
+            "p_core_cpus": p_cpus,
+            "e_core_cpus": e_cpus,
+        }
+    except Exception:
+        return None
 
 
 @dataclass
@@ -115,12 +176,31 @@ class HardwareDetector:
             processor=platform.processor(),
         )
 
-        # Primary: py-cpuinfo (most reliable cross-platform)
+        # Primary: compiled C CPUID + OS topology probe (zero external pip dependencies)
+        native_probe = _probe_native_cpu_isa_and_topology()
+        if native_probe is not None:
+            cpu_prof.avx2 = native_probe["avx2"]
+            cpu_prof.fma = native_probe["fma"]
+            cpu_prof.f16c = native_probe["f16c"]
+            cpu_prof.avx_vnni = native_probe["avx_vnni"]
+            cpu_prof.avx512 = native_probe["avx512"]
+            cpu_prof.avx512_vnni = native_probe["avx512_vnni"]
+            cpu_prof.amx = native_probe["amx"]
+            cpu_prof.p_cores = native_probe["p_cores"]
+            cpu_prof.e_cores = native_probe["e_cores"]
+            cpu_prof.p_core_cpus = native_probe["p_core_cpus"]
+            cpu_prof.e_core_cpus = native_probe["e_core_cpus"]
+            return cpu_prof
+
+        # Secondary: py-cpuinfo if installed
         try:
             import cpuinfo  # type: ignore
             info = cpuinfo.get_cpu_info()
             flags: List[str] = info.get("flags", [])
             cpu_prof.avx2 = "avx2" in flags
+            cpu_prof.fma = "fma" in flags
+            cpu_prof.f16c = "f16c" in flags
+            cpu_prof.avx_vnni = "avx_vnni" in flags
             cpu_prof.avx512 = any(f.startswith("avx512") for f in flags)
             cpu_prof.avx512_vnni = "avx512_vnni" in flags
             cpu_prof.amx = any(f.startswith("amx") for f in flags)
@@ -131,15 +211,17 @@ class HardwareDetector:
         except ImportError:
             pass
 
-        # Fallback: platform-specific raw reads
+        # Fallback: platform-specific raw reads (never guess AVX-512/AMX from brand strings!)
         system = platform.system()
         if system == "Linux":
             try:
                 cpuinfo_text = open("/proc/cpuinfo").read().lower()
                 cpu_prof.avx2 = "avx2" in cpuinfo_text
-                cpu_prof.avx512 = "avx512" in cpuinfo_text
+                cpu_prof.fma = "fma" in cpuinfo_text
+                cpu_prof.avx_vnni = "avx_vnni" in cpuinfo_text
+                cpu_prof.avx512 = "avx512f" in cpuinfo_text
                 cpu_prof.avx512_vnni = "avx512_vnni" in cpuinfo_text
-                cpu_prof.amx = "amx" in cpuinfo_text
+                cpu_prof.amx = "amx_tile" in cpuinfo_text
                 cpu_prof.neon = "neon" in cpuinfo_text or "asimd" in cpuinfo_text
                 cpu_prof.sme = "sme" in cpuinfo_text
             except Exception:
@@ -156,27 +238,25 @@ class HardwareDetector:
                 else:
                     feats = _run(["sysctl", "-n", "machdep.cpu.features"]).lower()
                     cpu_prof.avx2 = "avx2" in feats
-                    cpu_prof.avx512 = "avx512" in feats
+                    cpu_prof.avx512 = "avx512f" in feats
                     cpu_prof.avx512_vnni = "avx512_vnni" in feats
             except Exception:
                 pass
 
         elif system == "Windows":
-            # Conservatively assume modern laptop has AVX2
-            cpu_prof.avx2 = True
-            # Proactively refine flags based on processor brand name or Registry queries
+            # Probe actual Windows IsProcessorFeaturePresent only for verified flags;
+            # never fabricate AVX-512 or AMX from Intel marketing generation names.
             try:
-                brand = cpu_prof.processor.lower()
-                if "ultra" in brand or "xeon" in brand or "13th" in brand or "14th" in brand or "15th" in brand:
-                    cpu_prof.avx512 = True
-                    cpu_prof.avx512_vnni = True
-                    cpu_prof.amx = True
-                elif "core" in brand or "ryzen" in brand:
-                    cpu_prof.avx512_vnni = True
-                if "arm" in platform.machine().lower() or "neon" in brand:
+                import ctypes
+                k32 = ctypes.windll.kernel32
+                cpu_prof.avx2 = bool(k32.IsProcessorFeaturePresent(40))  # PF_AVX2_INSTRUCTIONS_AVAILABLE
+                cpu_prof.avx512 = False
+                cpu_prof.avx512_vnni = False
+                cpu_prof.amx = False
+                if "arm" in platform.machine().lower():
                     cpu_prof.neon = True
             except Exception:
-                pass
+                cpu_prof.avx2 = False
 
         return cpu_prof
 
@@ -274,16 +354,35 @@ class HardwareDetector:
         if gpu_prof.devices and not gpu_prof.has_nvidia:
             gpu_prof.igpu_detected = True
 
-        # Try OpenVINO device enumeration for Intel iGPU
+        # Try OpenVINO device enumeration for Intel iGPU + real OpenCL caps
         try:
             import openvino as ov  # type: ignore
             core = ov.Core()
             ov_devices = core.available_devices
             if "GPU" in ov_devices or any(d.startswith("GPU") for d in ov_devices):
                 gpu_prof.igpu_detected = True
+                try:
+                    gpu_prof.compute_units = int(core.get_property("GPU", "GPU_EXECUTION_UNITS_COUNT"))
+                    caps = list(core.get_property("GPU", "OPTIMIZATION_CAPABILITIES"))
+                    gpu_prof.fp16_supported = "FP16" in caps
+                except Exception:
+                    pass
                 if not gpu_prof.devices:
                     gpu_prof.vendor = "Intel iGPU (OpenVINO)"
                     gpu_prof.devices = ["Intel iGPU (OpenVINO)"]
+        except Exception:
+            pass
+
+        try:
+            import pyopencl as cl  # type: ignore
+            for plat in cl.get_platforms():
+                for dev in plat.get_devices(device_type=cl.device_type.GPU):
+                    exts = (dev.extensions or "").lower()
+                    gpu_prof.opencl = True
+                    gpu_prof.compute_units = max(gpu_prof.compute_units, int(dev.max_compute_units))
+                    gpu_prof.fp16_supported = gpu_prof.fp16_supported or ("cl_khr_fp16" in exts)
+                    gpu_prof.fp64_supported = ("cl_khr_fp64" in exts)
+                    break
         except Exception:
             pass
 

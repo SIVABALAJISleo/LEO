@@ -57,11 +57,17 @@ def compile_shared_library(src_file: Path, out_file: Path) -> bool:
     out_file.parent.mkdir(parents=True, exist_ok=True)
 
     use_avx2 = "avx2" in src_file.name.lower()
+    is_hw_kern = "leo_avx2_hw_kernels" in src_file.name.lower()
     if c_type in ("gcc", "clang"):
+        isa_flags = []
+        if is_hw_kern:
+            isa_flags = ["-mavx2", "-mfma", "-mf16c"]
+        elif use_avx2:
+            isa_flags = ["-mavx2"]
         cmd = [
             compiler,
             "-O3",
-            *(["-mavx2"] if use_avx2 else []),
+            *isa_flags,
             "-shared",
             "-fPIC",
             str(src_file),
@@ -86,7 +92,14 @@ def compile_shared_library(src_file: Path, out_file: Path) -> bool:
     if compiler_bin not in env.get("PATH", ""):
         env["PATH"] = compiler_bin + os.pathsep + env.get("PATH", "")
 
+    # Opportunistically add -mavxvnni on leo_avx2_hw_kernels if compiler + host support it
     try:
+        if is_hw_kern and c_type in ("gcc", "clang"):
+            probe_cmd = [compiler, "-O3", "-mavx2", "-mfma", "-mf16c", "-mavxvnni", "-shared", "-fPIC", str(src_file), "-o", str(out_file), "-lm"]
+            res_vnni = subprocess.run(probe_cmd, capture_output=True, text=True, check=False, env=env)
+            if res_vnni.returncode == 0:
+                print(f"[OK] Compiled {src_file.name} -> {out_file.name} (with AVX2+FMA+F16C+AVX-VNNI)")
+                return True
         res = subprocess.run(cmd, capture_output=True, text=True, check=False, env=env)
         if res.returncode == 0:
             print(f"[OK] Compiled {src_file.name} -> {out_file.name}")
@@ -119,6 +132,7 @@ def build_all_native_kernels():
     native_dir = Path(__file__).resolve().parent
     targets = [
         ("avx2_bitslice_lut_kernels.c", "avx2_bitslice_lut_kernels.dll" if sys.platform == "win32" else "avx2_bitslice_lut_kernels.so"),
+        ("leo_avx2_hw_kernels.c", "leo_avx2_hw_kernels.dll" if sys.platform == "win32" else "leo_avx2_hw_kernels.so"),
         ("leo_async_direct_io.c", "leo_async_direct_io.dll" if sys.platform == "win32" else "leo_async_direct_io.so"),
         ("leo_rans_codec.c", "leo_rans_codec.dll" if sys.platform == "win32" else "leo_rans_codec.so"),
     ]

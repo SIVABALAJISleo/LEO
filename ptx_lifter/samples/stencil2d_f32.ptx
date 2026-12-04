@@ -1,0 +1,96 @@
+//
+// Real NVIDIA PTX 8.4 (sm_89) 2D 5-Point Stencil Kernel:
+//   out[r, c] = 0.5*in[r, c] + 0.125*(in[r-1, c] + in[r+1, c] + in[r, c-1] + in[r, c+1])
+//
+.version 8.4
+.target sm_89
+.address_size 64
+
+.visible .entry stencil2d_f32(
+    .param .u64 param_in,
+    .param .u64 param_out,
+    .param .u32 param_H,
+    .param .u32 param_W
+)
+{
+    .reg .pred %p<6>;
+    .reg .b32  %r<20>;
+    .reg .b64  %rd<16>;
+    .reg .f32  %f<12>;
+
+    ld.param.u64 %rd1, [param_in];
+    ld.param.u64 %rd2, [param_out];
+    ld.param.u32 %r1,  [param_H];
+    ld.param.u32 %r2,  [param_W];
+
+    mov.u32 %r3, %ctaid.x;
+    mov.u32 %r4, %ntid.x;
+    mov.u32 %r5, %tid.x;
+    mad.lo.s32 %r6, %r3, %r4, %r5;    // col
+
+    mov.u32 %r7, %ctaid.y;
+    mov.u32 %r8, %ntid.y;
+    mov.u32 %r9, %tid.y;
+    mad.lo.s32 %r10, %r7, %r8, %r9;   // row
+
+    setp.ge.s32 %p1, %r6, %r2;
+    @%p1 bra $L_EXIT;
+    setp.ge.s32 %p2, %r10, %r1;
+    @%p2 bra $L_EXIT;
+
+    // Clamp neighbor coordinates cleanly
+    sub.s32 %r11, %r10, 1;
+    max.s32 %r11, %r11, 0;            // r_up = max(0, row - 1)
+    add.s32 %r12, %r10, 1;
+    sub.s32 %r13, %r1, 1;
+    min.s32 %r12, %r12, %r13;         // r_dn = min(H - 1, row + 1)
+
+    sub.s32 %r14, %r6, 1;
+    max.s32 %r14, %r14, 0;            // c_lf = max(0, col - 1)
+    add.s32 %r15, %r6, 1;
+    sub.s32 %r16, %r2, 1;
+    min.s32 %r15, %r15, %r16;         // c_rt = min(W - 1, col + 1)
+
+    // Center
+    mad.lo.s32 %r17, %r10, %r2, %r6;
+    mul.wide.s32 %rd3, %r17, 4;
+    add.s64 %rd4, %rd1, %rd3;
+    ld.global.f32 %f1, [%rd4];
+
+    // Up
+    mad.lo.s32 %r18, %r11, %r2, %r6;
+    mul.wide.s32 %rd5, %r18, 4;
+    add.s64 %rd6, %rd1, %rd5;
+    ld.global.f32 %f2, [%rd6];
+
+    // Down
+    mad.lo.s32 %r18, %r12, %r2, %r6;
+    mul.wide.s32 %rd7, %r18, 4;
+    add.s64 %rd8, %rd1, %rd7;
+    ld.global.f32 %f3, [%rd8];
+
+    // Left
+    mad.lo.s32 %r18, %r10, %r2, %r14;
+    mul.wide.s32 %rd9, %r18, 4;
+    add.s64 %rd10, %rd1, %rd9;
+    ld.global.f32 %f4, [%rd10];
+
+    // Right
+    mad.lo.s32 %r18, %r10, %r2, %r15;
+    mul.wide.s32 %rd11, %r18, 4;
+    add.s64 %rd12, %rd1, %rd11;
+    ld.global.f32 %f5, [%rd12];
+
+    add.f32 %f6, %f2, %f3;
+    add.f32 %f7, %f4, %f5;
+    add.f32 %f6, %f6, %f7;
+    mov.f32 %f8, 0f3E000000;          // 0.125f
+    mov.f32 %f9, 0f3F000000;          // 0.5f
+    mul.f32 %f10, %f1, %f9;
+    fma.rn.f32 %f11, %f6, %f8, %f10;
+
+    add.s64 %rd13, %rd2, %rd3;
+    st.global.f32 [%rd13], %f11;
+$L_EXIT:
+    ret;
+}

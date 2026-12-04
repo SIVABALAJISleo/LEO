@@ -1,0 +1,30 @@
+{
+  "module": "bench.incompressible_split",
+  "sha256_64mb": {
+    "wall_ms": 332.64,
+    "gb_per_sec": 0.202,
+    "digest_prefix": "13871005e4228b96",
+    "prunable_pct": 0.0,
+    "verdict": "INCOMPRESSIBLE_AVALANCHE"
+  },
+  "shannon_entropy": {
+    "random_1mb_compressed_bytes": 1048902,
+    "random_size_ratio": 1.0003,
+    "structured_ternary_compression_x": 675.63,
+    "verdict": "BOUNDED_BY_SOURCE_ENTROPY"
+  },
+  "dense_fullrank_gemm_1024": {
+    "strategy_selected": "native_dense_blas_fallback",
+    "roofline_stopped": true,
+    "elapsed_ms": 2956.139,
+    "verdict": "NO_FREE_LUNCH_FALLBACK_TO_BLAS"
+  },
+  "chaotic_chebyshev_32steps": {
+    "n_trajectories": 4096,
+    "wall_ms": 1.458,
+    "perturbation_amplification_x": 8356704.7,
+    "delta_cacheable": false,
+    "verdict": "EXPONENTIAL_LYAPUNOV_DIVERGENCE"
+  },
+  "passed": true
+}
