@@ -232,13 +232,33 @@ LEO_EXPORT int leo_probe_core_topology(
 LEO_EXPORT int leo_pin_current_thread_mask(uint64_t cpu_mask) {
     if (cpu_mask == 0ULL) return -1;
 #if defined(_WIN32) || defined(_WIN64)
-    DWORD_PTR prev = SetThreadAffinityMask(GetCurrentThread(), (DWORD_PTR)cpu_mask);
+    DWORD_PTR proc_mask = 0;
+    DWORD_PTR sys_mask = 0;
+    DWORD_PTR req_mask = (DWORD_PTR)cpu_mask;
+    if (GetProcessAffinityMask(GetCurrentProcess(), &proc_mask, &sys_mask) && proc_mask != 0) {
+        DWORD_PTR eff_mask = req_mask & proc_mask;
+        if (eff_mask == 0) eff_mask = proc_mask;
+        req_mask = eff_mask;
+    }
+    DWORD_PTR prev = SetThreadAffinityMask(GetCurrentThread(), req_mask);
     return (prev != 0) ? 0 : -2;
 #elif defined(__linux__)
     cpu_set_t set;
     CPU_ZERO(&set);
     for (int i = 0; i < 64; ++i) {
         if ((cpu_mask >> i) & 1ULL) CPU_SET(i, &set);
+    }
+    cpu_set_t allowed;
+    CPU_ZERO(&allowed);
+    if (sched_getaffinity(0, sizeof(allowed), &allowed) == 0) {
+        cpu_set_t inter;
+        CPU_ZERO(&inter);
+        CPU_AND(&inter, &set, &allowed);
+        if (CPU_COUNT(&inter) > 0) {
+            set = inter;
+        } else if (CPU_COUNT(&allowed) > 0) {
+            set = allowed;
+        }
     }
     return sched_setaffinity(0, sizeof(set), &set) == 0 ? 0 : -2;
 #else

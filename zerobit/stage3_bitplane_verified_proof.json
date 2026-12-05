@@ -18,8 +18,8 @@
       ],
       "pruned_pct": 99.969,
       "surviving_rows": 10,
-      "dense_avx2_f16c_ms": 3.986,
-      "bitplane_ms": 5.247,
+      "dense_avx2_f16c_ms": 34.145,
+      "bitplane_ms": 69.874,
       "top1_exact_match": true,
       "top10_mismatches": 0,
       "passed": true

@@ -537,11 +537,13 @@ RE_API int leo_oidn_atrous_denoise(
                 float sum0 = 0.0f, sum1 = 0.0f, sum2 = 0.0f, wsum = 0.0f;
                 for (int dy = -2; dy <= 2; ++dy) {
                     int yy = y + dy * step;
-                    if (yy < 0) yy = 0; if (yy >= height) yy = height - 1;
+                    if (yy < 0) yy = 0;
+                    if (yy >= height) yy = height - 1;
                     float wy = kern[abs(dy)];
                     for (int dx = -2; dx <= 2; ++dx) {
                         int xx = x + dx * step;
-                        if (xx < 0) xx = 0; if (xx >= width) xx = width - 1;
+                        if (xx < 0) xx = 0;
+                        if (xx >= width) xx = width - 1;
                         size_t ni = (size_t)yy * (size_t)width + (size_t)xx;
 
                         float dc0 = c0 - buf_a[ni * 3 + 0];

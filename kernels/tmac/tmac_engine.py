@@ -115,8 +115,10 @@ class TMacBitNetEngine:
         from pathlib import Path
 
         ext = ".dll" if sys.platform.startswith("win") else (".dylib" if sys.platform == "darwin" else ".so")
-        prefix = "" if sys.platform.startswith("win") else "lib"
-        lib_path = Path(__file__).resolve().parents[2] / "backend" / "native" / f"{prefix}leo_avx2_hw_kernels{ext}"
+        native_dir = Path(__file__).resolve().parents[2] / "backend" / "native"
+        lib_path = native_dir / f"leo_avx2_hw_kernels{ext}"
+        if not lib_path.exists() and not sys.platform.startswith("win"):
+            lib_path = native_dir / f"libleo_avx2_hw_kernels{ext}"
         if not lib_path.exists():
             cls._native_tmac_cache = False
             return None

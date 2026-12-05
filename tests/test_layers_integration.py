@@ -32,8 +32,10 @@ def _native_lib_path(base_name: str) -> Path:
     if sys.platform.startswith("win"):
         return _NATIVE_DIR / f"{base_name}.dll"
     if sys.platform == "darwin":
-        return _NATIVE_DIR / f"lib{base_name}.dylib"
-    return _NATIVE_DIR / f"lib{base_name}.so"
+        plain = _NATIVE_DIR / f"{base_name}.dylib"
+        return plain if plain.exists() else (_NATIVE_DIR / f"lib{base_name}.dylib")
+    plain = _NATIVE_DIR / f"{base_name}.so"
+    return plain if plain.exists() else (_NATIVE_DIR / f"lib{base_name}.so")
 
 
 def _load_hw_kernels():

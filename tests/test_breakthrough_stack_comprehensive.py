@@ -22,16 +22,43 @@ from core_ai.independent_verifier import IndependentVerifier
 
 
 def test_1_os_affinity_and_p_core_pinning():
-    """Verify OS affinity functions apply gracefully without errors."""
-    status = apply_inference_affinity()
-    assert "cpu_affinity" in status
-    assert "process_priority" in status
+    """Verify OS affinity functions apply gracefully without errors and restore state."""
+    import os
+    import psutil
 
-    # Micro thread pinning functions
-    p_res = pin_to_p_cores()
-    e_res = offload_to_e_cores()
-    assert isinstance(p_res, bool)
-    assert isinstance(e_res, bool)
+    proc = psutil.Process(os.getpid())
+    orig_affinity = proc.cpu_affinity() if hasattr(proc, "cpu_affinity") else None
+    orig_nice = proc.nice()
+    orig_env = {
+        k: os.environ.get(k)
+        for k in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS")
+    }
+    try:
+        status = apply_inference_affinity()
+        assert "cpu_affinity" in status
+        assert "process_priority" in status
+
+        # Micro thread pinning functions
+        p_res = pin_to_p_cores()
+        e_res = offload_to_e_cores()
+        assert isinstance(p_res, bool)
+        assert isinstance(e_res, bool)
+    finally:
+        if orig_affinity is not None:
+            try:
+                proc.cpu_affinity(orig_affinity)
+            except Exception:
+                pass
+        pin_to_p_cores()
+        try:
+            proc.nice(orig_nice)
+        except Exception:
+            pass
+        for k, v in orig_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
 
 def test_2_diff_logic_boolean_circuit_compilation_and_execution():

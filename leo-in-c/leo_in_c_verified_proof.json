@@ -25,10 +25,10 @@
     "ram_2M": {
       "cmd": "--ram 2M --steps 6 --prompt-token 5",
       "pinned_mb": 0.0,
-      "os_peak_rss_mb": 5.09,
+      "os_peak_rss_mb": 5.1,
       "nvme_streamed_mb": 70.46,
-      "elapsed_ms": 454.46,
-      "tok_per_sec": 13.2,
+      "elapsed_ms": 513.62,
+      "tok_per_sec": 11.68,
       "bitplane_lm_skip_pct": 99.89,
       "token_ids": "1891,61,4331,8113,5490,5795",
       "token_sha256": "c6dddaf422ef61b7bcd8f91af99bc5308131232ec9827b64560e4d24973da6e1"
@@ -36,10 +36,10 @@
     "ram_16M": {
       "cmd": "--ram 16M --steps 6 --prompt-token 5",
       "pinned_mb": 13.25,
-      "os_peak_rss_mb": 21.09,
+      "os_peak_rss_mb": 21.1,
       "nvme_streamed_mb": 30.59,
-      "elapsed_ms": 179.14,
-      "tok_per_sec": 33.49,
+      "elapsed_ms": 184.31,
+      "tok_per_sec": 32.55,
       "bitplane_lm_skip_pct": 99.89,
       "token_ids": "1891,61,4331,8113,5490,5795",
       "token_sha256": "c6dddaf422ef61b7bcd8f91af99bc5308131232ec9827b64560e4d24973da6e1"
@@ -47,10 +47,10 @@
     "ram_full": {
       "cmd": "--ram full --steps 6 --prompt-token 5",
       "pinned_mb": 55.6,
-      "os_peak_rss_mb": 75.49,
+      "os_peak_rss_mb": 75.51,
       "nvme_streamed_mb": 0.03,
-      "elapsed_ms": 25.17,
-      "tok_per_sec": 238.34,
+      "elapsed_ms": 21.1,
+      "tok_per_sec": 284.42,
       "bitplane_lm_skip_pct": 0.0,
       "token_ids": "1891,61,4331,8113,5490,5795",
       "token_sha256": "c6dddaf422ef61b7bcd8f91af99bc5308131232ec9827b64560e4d24973da6e1"
@@ -58,10 +58,10 @@
     "ram_16M_spec_1": {
       "cmd": "--ram 16M --spec 1 --steps 6 --prompt-token 5",
       "pinned_mb": 13.25,
-      "os_peak_rss_mb": 21.12,
+      "os_peak_rss_mb": 21.18,
       "nvme_streamed_mb": 18.7,
-      "elapsed_ms": 151.02,
-      "tok_per_sec": 39.73,
+      "elapsed_ms": 156.67,
+      "tok_per_sec": 38.3,
       "bitplane_lm_skip_pct": 99.89,
       "token_ids": "1891,61,4331,8113,5490,5795",
       "token_sha256": "c6dddaf422ef61b7bcd8f91af99bc5308131232ec9827b64560e4d24973da6e1"

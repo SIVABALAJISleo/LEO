@@ -32,12 +32,30 @@ FULL_PROOF_OUT = ZEROBIT_DIR / "leo_full_5stage_verified_proof.json"
 MANIFEST_OUT = ZEROBIT_DIR / "SHA256_SEAL_MANIFEST.json"
 
 
+_TEXT_SEAL_SUFFIXES = {".c", ".h", ".py", ".md", ".json", ".txt", ".yml", ".yaml", ".toml"}
+
+
+def _is_text_seal_file(path: Path) -> bool:
+    return path.suffix.lower() in _TEXT_SEAL_SUFFIXES
+
+
 def file_sha256(path: Path) -> str:
+    """Hash text files canonically in LF form so git autocrlf across OSes stays deterministic."""
     h = hashlib.sha256()
+    if _is_text_seal_file(path):
+        data = path.read_bytes().replace(b"\r\n", b"\n")
+        h.update(data)
+        return h.hexdigest()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(1024 * 1024), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def sealed_byte_count(path: Path) -> int:
+    if _is_text_seal_file(path):
+        return len(path.read_bytes().replace(b"\r\n", b"\n"))
+    return int(path.stat().st_size)
 
 
 def run_all_5_stages() -> int:
@@ -129,8 +147,9 @@ def run_all_5_stages() -> int:
         if p.exists():
             entries.append({
                 "path": str(p.relative_to(ZEROBIT_DIR)).replace("\\", "/"),
-                "bytes": int(p.stat().st_size),
+                "bytes": sealed_byte_count(p),
                 "sha256": file_sha256(p),
+                "canonical_lf": _is_text_seal_file(p),
             })
 
     manifest = {

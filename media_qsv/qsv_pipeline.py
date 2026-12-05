@@ -27,9 +27,32 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-import cv2
+try:
+    import cv2  # type: ignore
+except ImportError:
+    cv2 = None
 import numpy as np
 import psutil
+
+def _gaussian_blur_np(img: np.ndarray, ksize: int = 11, sigma: float = 1.5) -> np.ndarray:
+    if cv2 is not None:
+        return cv2.GaussianBlur(img, (ksize, ksize), sigma)
+    half = ksize // 2
+    ax = np.arange(-half, half + 1, dtype=np.float64)
+    k = np.exp(-0.5 * (ax / sigma) ** 2)
+    k /= np.sum(k)
+    arr = img.astype(np.float64, copy=False)
+    pad = np.pad(arr, ((half, half), (half, half)), mode="edge")
+    tmp = np.apply_along_axis(lambda r: np.convolve(r, k, mode="valid"), 1, pad)
+    out = np.apply_along_axis(lambda c: np.convolve(c, k, mode="valid"), 0, tmp)
+    return out.astype(img.dtype, copy=False)
+
+def _rgb_to_gray_f32(img: np.ndarray) -> np.ndarray:
+    if img.ndim != 3:
+        return img.astype(np.float32)
+    if cv2 is not None:
+        return cv2.cvtColor(img, cv2.COLOR_RGB2GRAY).astype(np.float32)
+    return (0.299 * img[:, :, 0] + 0.587 * img[:, :, 1] + 0.114 * img[:, :, 2]).astype(np.float32)
 
 MEDIA_DIR = Path(__file__).resolve().parent
 REPO_ROOT = MEDIA_DIR.parent
@@ -128,16 +151,16 @@ def compute_ssim(ref_rgb: np.ndarray, dec_rgb: np.ndarray) -> float:
     c2 = (0.03 * 255.0) ** 2
 
     def _frame_ssim(f1: np.ndarray, f2: np.ndarray) -> float:
-        g1 = cv2.cvtColor(f1, cv2.COLOR_RGB2GRAY).astype(np.float32) if f1.ndim == 3 else f1.astype(np.float32)
-        g2 = cv2.cvtColor(f2, cv2.COLOR_RGB2GRAY).astype(np.float32) if f2.ndim == 3 else f2.astype(np.float32)
-        mu1 = cv2.GaussianBlur(g1, (11, 11), 1.5)
-        mu2 = cv2.GaussianBlur(g2, (11, 11), 1.5)
+        g1 = _rgb_to_gray_f32(f1)
+        g2 = _rgb_to_gray_f32(f2)
+        mu1 = _gaussian_blur_np(g1, 11, 1.5)
+        mu2 = _gaussian_blur_np(g2, 11, 1.5)
         mu1_sq = mu1 * mu1
         mu2_sq = mu2 * mu2
         mu1_mu2 = mu1 * mu2
-        s1_sq = cv2.GaussianBlur(g1 * g1, (11, 11), 1.5) - mu1_sq
-        s2_sq = cv2.GaussianBlur(g2 * g2, (11, 11), 1.5) - mu2_sq
-        s12 = cv2.GaussianBlur(g1 * g2, (11, 11), 1.5) - mu1_mu2
+        s1_sq = _gaussian_blur_np(g1 * g1, 11, 1.5) - mu1_sq
+        s2_sq = _gaussian_blur_np(g2 * g2, 11, 1.5) - mu2_sq
+        s12 = _gaussian_blur_np(g1 * g2, 11, 1.5) - mu1_mu2
         num = (2.0 * mu1_mu2 + c1) * (2.0 * s12 + c2)
         den = (mu1_sq + mu2_sq + c1) * (s1_sq + s2_sq + c2)
         return float(np.mean(num / np.maximum(den, 1e-6)))

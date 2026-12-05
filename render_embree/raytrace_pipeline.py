@@ -29,8 +29,30 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-import cv2
+try:
+    import cv2  # type: ignore
+except ImportError:
+    cv2 = None
 import numpy as np
+
+def _write_rgb_png(path: Path, rgb_u8: np.ndarray) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if cv2 is not None:
+        cv2.imwrite(str(path), cv2.cvtColor(rgb_u8, cv2.COLOR_RGB2BGR))
+        return
+    import struct
+    import zlib
+
+    h, w, _ = rgb_u8.shape
+    raw = b"".join(b"\x00" + rgb_u8[y].tobytes() for y in range(h))
+
+    def _chunk(tag: bytes, data: bytes) -> bytes:
+        crc = zlib.crc32(tag + data) & 0xFFFFFFFF
+        return struct.pack("!I", len(data)) + tag + data + struct.pack("!I", crc)
+
+    ihdr = struct.pack("!IIBBBBB", w, h, 8, 2, 0, 0, 0)
+    png = b"\x89PNG\r\n\x1a\n" + _chunk(b"IHDR", ihdr) + _chunk(b"IDAT", zlib.compress(raw)) + _chunk(b"IEND", b"")
+    path.write_bytes(png)
 
 RENDER_DIR = Path(__file__).resolve().parent
 REPO_ROOT = RENDER_DIR.parent
@@ -83,16 +105,32 @@ def _compute_psnr(ref_u8: np.ndarray, test_u8: np.ndarray) -> float:
     return round(float(10.0 * np.log10((255.0 * 255.0) / mse)), 3)
 
 
+def _gaussian_blur_f64(img: np.ndarray, ksize: int = 11, sigma: float = 1.5) -> np.ndarray:
+    if cv2 is not None:
+        return cv2.GaussianBlur(img, (ksize, ksize), sigma)
+    half = ksize // 2
+    ax = np.arange(-half, half + 1, dtype=np.float64)
+    k = np.exp(-0.5 * (ax / sigma) ** 2)
+    k /= np.sum(k)
+    pad = np.pad(img.astype(np.float64, copy=False), ((half, half), (half, half)), mode="edge")
+    tmp = np.apply_along_axis(lambda r: np.convolve(r, k, mode="valid"), 1, pad)
+    return np.apply_along_axis(lambda c: np.convolve(c, k, mode="valid"), 0, tmp)
+
+
 def _compute_ssim(ref_u8: np.ndarray, test_u8: np.ndarray) -> float:
     c1 = (0.01 * 255.0) ** 2
     c2 = (0.03 * 255.0) ** 2
-    g1 = cv2.cvtColor(ref_u8, cv2.COLOR_RGB2GRAY).astype(np.float64)
-    g2 = cv2.cvtColor(test_u8, cv2.COLOR_RGB2GRAY).astype(np.float64)
-    mu1 = cv2.GaussianBlur(g1, (11, 11), 1.5)
-    mu2 = cv2.GaussianBlur(g2, (11, 11), 1.5)
-    s1_sq = cv2.GaussianBlur(g1 * g1, (11, 11), 1.5) - mu1 * mu1
-    s2_sq = cv2.GaussianBlur(g2 * g2, (11, 11), 1.5) - mu2 * mu2
-    s12 = cv2.GaussianBlur(g1 * g2, (11, 11), 1.5) - mu1 * mu2
+    if cv2 is not None:
+        g1 = cv2.cvtColor(ref_u8, cv2.COLOR_RGB2GRAY).astype(np.float64)
+        g2 = cv2.cvtColor(test_u8, cv2.COLOR_RGB2GRAY).astype(np.float64)
+    else:
+        g1 = (0.299 * ref_u8[:, :, 0] + 0.587 * ref_u8[:, :, 1] + 0.114 * ref_u8[:, :, 2]).astype(np.float64)
+        g2 = (0.299 * test_u8[:, :, 0] + 0.587 * test_u8[:, :, 1] + 0.114 * test_u8[:, :, 2]).astype(np.float64)
+    mu1 = _gaussian_blur_f64(g1, 11, 1.5)
+    mu2 = _gaussian_blur_f64(g2, 11, 1.5)
+    s1_sq = _gaussian_blur_f64(g1 * g1, 11, 1.5) - mu1 * mu1
+    s2_sq = _gaussian_blur_f64(g2 * g2, 11, 1.5) - mu2 * mu2
+    s12 = _gaussian_blur_f64(g1 * g2, 11, 1.5) - mu1 * mu2
     num = (2.0 * mu1 * mu2 + c1) * (2.0 * s12 + c2)
     den = (mu1 * mu1 + mu2 * mu2 + c1) * (s1_sq + s2_sq + c2)
     return round(float(np.mean(num / np.maximum(den, 1e-12))), 5)
@@ -259,7 +297,7 @@ def run_render_embree_suite(width: int = 384, height: int = 256) -> Dict[str, An
     e1 = _read_rapl_uj()
     ref_j, e_src = _energy_stats(ref_ms, e0, e1)
     ref_u8 = _tone_map_u8(rgb_ref)
-    cv2.imwrite(str(OUT_DIR / "scene_ref_64spp.png"), cv2.cvtColor(ref_u8, cv2.COLOR_RGB2BGR))
+    _write_rgb_png(OUT_DIR / "scene_ref_64spp.png", ref_u8)
 
     # 2. Fast 4 spp noisy path trace
     e0 = _read_rapl_uj()
@@ -275,7 +313,7 @@ def run_render_embree_suite(width: int = 384, height: int = 256) -> Dict[str, An
     e1 = _read_rapl_uj()
     n4_j, _ = _energy_stats(n4_ms, e0, e1)
     n4_u8 = _tone_map_u8(rgb_4)
-    cv2.imwrite(str(OUT_DIR / "scene_noisy_4spp.png"), cv2.cvtColor(n4_u8, cv2.COLOR_RGB2BGR))
+    _write_rgb_png(OUT_DIR / "scene_noisy_4spp.png", n4_u8)
     n4_psnr = _compute_psnr(ref_u8, n4_u8)
     n4_ssim = _compute_ssim(ref_u8, n4_u8)
 
@@ -293,7 +331,7 @@ def run_render_embree_suite(width: int = 384, height: int = 256) -> Dict[str, An
     den4_wall = n4_ms + den_ms
     den4_j, _ = _energy_stats(den4_wall, e0, e1)
     den4_u8 = _tone_map_u8(den_4)
-    cv2.imwrite(str(OUT_DIR / "scene_denoised_4spp.png"), cv2.cvtColor(den4_u8, cv2.COLOR_RGB2BGR))
+    _write_rgb_png(OUT_DIR / "scene_denoised_4spp.png", den4_u8)
     den4_psnr = _compute_psnr(ref_u8, den4_u8)
     den4_ssim = _compute_ssim(ref_u8, den4_u8)
 
@@ -319,7 +357,7 @@ def run_render_embree_suite(width: int = 384, height: int = 256) -> Dict[str, An
     e1 = _read_rapl_uj()
     t_j, _ = _energy_stats(t_wall_ms, e0, e1)
     den_tmp_u8 = _tone_map_u8(den_tmp)
-    cv2.imwrite(str(OUT_DIR / "scene_temporal_delta_4spp.png"), cv2.cvtColor(den_tmp_u8, cv2.COLOR_RGB2BGR))
+    _write_rgb_png(OUT_DIR / "scene_temporal_delta_4spp.png", den_tmp_u8)
     t_psnr = _compute_psnr(ref_u8, den_tmp_u8)
     t_ssim = _compute_ssim(ref_u8, den_tmp_u8)
 

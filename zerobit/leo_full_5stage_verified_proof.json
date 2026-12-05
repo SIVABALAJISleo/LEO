@@ -1,6 +1,6 @@
 {
   "project": "Project LEO 5-Stage Native Core (zerobit/)",
-  "timestamp_utc": "2026-12-04T17:22:40.942857+00:00",
+  "timestamp_utc": "2026-12-05T08:01:43.134356+00:00",
   "stage1_vpshufb_in_asm": true,
   "stage1_all_cpu_bit_exact": true,
   "stage2_all_shapes_zero_error": true,
@@ -21,8 +21,8 @@
         "active_groups": "1024/1024",
         "weight_mb_read": 4.0,
         "memory_traffic_reduction_vs_fp32": 16.0,
-        "leo_cpu_avx2_median_ms": 0.279,
-        "speedup_vs_dense_fp32_cpu": 10.22,
+        "leo_cpu_avx2_median_ms": 0.522,
+        "speedup_vs_dense_fp32_cpu": 3.89,
         "max_abs_integer_error": 0,
         "sha256_exact_match": true,
         "passed": true
@@ -32,8 +32,8 @@
         "active_groups": "153/1024",
         "weight_mb_read": 0.598,
         "memory_traffic_reduction_vs_fp32": 107.1,
-        "leo_cpu_avx2_median_ms": 0.176,
-        "speedup_vs_dense_fp32_cpu": 16.24,
+        "leo_cpu_avx2_median_ms": 0.181,
+        "speedup_vs_dense_fp32_cpu": 11.23,
         "max_abs_integer_error": 0,
         "sha256_exact_match": true,
         "passed": true
@@ -43,8 +43,8 @@
         "active_groups": "51/1024",
         "weight_mb_read": 0.199,
         "memory_traffic_reduction_vs_fp32": 321.3,
-        "leo_cpu_avx2_median_ms": 0.159,
-        "speedup_vs_dense_fp32_cpu": 17.93,
+        "leo_cpu_avx2_median_ms": 0.124,
+        "speedup_vs_dense_fp32_cpu": 16.37,
         "max_abs_integer_error": 0,
         "sha256_exact_match": true,
         "passed": true
@@ -53,10 +53,10 @@
         "igpu_dispatched": true,
         "device_name": "Intel(R) UHD Graphics",
         "compute_units": 48,
-        "igpu_full_median_ms": 0.724,
+        "igpu_full_median_ms": 0.604,
         "igpu_max_int_error": 0,
         "hybrid_split_tiles": "CPU=5/8, iGPU=3/8",
-        "hybrid_simultaneous_median_ms": 12.39,
+        "hybrid_simultaneous_median_ms": 5.722,
         "hybrid_max_int_error": 0,
         "hybrid_sha256_exact_match": true,
         "verified_exact": true
@@ -70,38 +70,38 @@
         ],
         "packed_mb": 4.0,
         "regime": "L3_RESIDENT",
-        "cpu_only_median_ms": 21.733,
-        "optimal_split": "CPU_6_IGPU_2",
-        "optimal_igpu_tiles": 2,
-        "optimal_median_ms": 1.124,
-        "speedup_hybrid_vs_cpu": 19.339,
+        "cpu_only_median_ms": 0.299,
+        "optimal_split": "CPU_ONLY",
+        "optimal_igpu_tiles": 0,
+        "optimal_median_ms": 0.299,
+        "speedup_hybrid_vs_cpu": 1.0,
         "max_int_error": 0,
         "splits_tested": [
           {
             "igpu_tiles": 0,
             "cpu_tiles": 8,
-            "median_ms": 21.733,
+            "median_ms": 0.299,
             "max_int_error": 0
           },
           {
             "igpu_tiles": 1,
             "cpu_tiles": 7,
             "gpu_rows": 512,
-            "median_ms": 1.285,
+            "median_ms": 1.144,
             "max_int_error": 0
           },
           {
             "igpu_tiles": 2,
             "cpu_tiles": 6,
             "gpu_rows": 1024,
-            "median_ms": 1.124,
+            "median_ms": 1.373,
             "max_int_error": 0
           },
           {
             "igpu_tiles": 4,
             "cpu_tiles": 4,
             "gpu_rows": 2048,
-            "median_ms": 1.283,
+            "median_ms": 1.034,
             "max_int_error": 0
           }
         ]
@@ -113,38 +113,38 @@
         ],
         "packed_mb": 10.75,
         "regime": "L3_RESIDENT",
-        "cpu_only_median_ms": 0.484,
+        "cpu_only_median_ms": 0.507,
         "optimal_split": "CPU_ONLY",
         "optimal_igpu_tiles": 0,
-        "optimal_median_ms": 0.484,
+        "optimal_median_ms": 0.507,
         "speedup_hybrid_vs_cpu": 1.0,
         "max_int_error": 0,
         "splits_tested": [
           {
             "igpu_tiles": 0,
             "cpu_tiles": 8,
-            "median_ms": 0.484,
+            "median_ms": 0.507,
             "max_int_error": 0
           },
           {
             "igpu_tiles": 1,
             "cpu_tiles": 7,
             "gpu_rows": 512,
-            "median_ms": 2.273,
+            "median_ms": 2.217,
             "max_int_error": 0
           },
           {
             "igpu_tiles": 2,
             "cpu_tiles": 6,
             "gpu_rows": 1024,
-            "median_ms": 2.304,
+            "median_ms": 2.361,
             "max_int_error": 0
           },
           {
             "igpu_tiles": 4,
             "cpu_tiles": 4,
             "gpu_rows": 2048,
-            "median_ms": 2.339,
+            "median_ms": 2.704,
             "max_int_error": 0
           }
         ]
@@ -156,45 +156,45 @@
         ],
         "packed_mb": 16.0,
         "regime": "BEYOND_L3_DRAM_BOUND",
-        "cpu_only_median_ms": 0.871,
+        "cpu_only_median_ms": 10.58,
         "optimal_split": "CPU_ONLY",
         "optimal_igpu_tiles": 0,
-        "optimal_median_ms": 0.871,
+        "optimal_median_ms": 10.58,
         "speedup_hybrid_vs_cpu": 1.0,
         "max_int_error": 0,
         "splits_tested": [
           {
             "igpu_tiles": 0,
             "cpu_tiles": 16,
-            "median_ms": 0.871,
+            "median_ms": 10.58,
             "max_int_error": 0
           },
           {
             "igpu_tiles": 1,
             "cpu_tiles": 15,
             "gpu_rows": 512,
-            "median_ms": 1.651,
+            "median_ms": 12.087,
             "max_int_error": 0
           },
           {
             "igpu_tiles": 2,
             "cpu_tiles": 14,
             "gpu_rows": 1024,
-            "median_ms": 1.78,
+            "median_ms": 31.321,
             "max_int_error": 0
           },
           {
             "igpu_tiles": 4,
             "cpu_tiles": 12,
             "gpu_rows": 2048,
-            "median_ms": 2.05,
+            "median_ms": 33.054,
             "max_int_error": 0
           },
           {
             "igpu_tiles": 8,
             "cpu_tiles": 8,
             "gpu_rows": 4096,
-            "median_ms": 1.895,
+            "median_ms": 44.576,
             "max_int_error": 0
           }
         ]
@@ -206,45 +206,45 @@
         ],
         "packed_mb": 32.0,
         "regime": "BEYOND_L3_DRAM_BOUND",
-        "cpu_only_median_ms": 2.393,
-        "optimal_split": "CPU_24_IGPU_8",
-        "optimal_igpu_tiles": 8,
-        "optimal_median_ms": 2.221,
-        "speedup_hybrid_vs_cpu": 1.078,
+        "cpu_only_median_ms": 5.93,
+        "optimal_split": "CPU_ONLY",
+        "optimal_igpu_tiles": 0,
+        "optimal_median_ms": 5.93,
+        "speedup_hybrid_vs_cpu": 1.0,
         "max_int_error": 0,
         "splits_tested": [
           {
             "igpu_tiles": 0,
             "cpu_tiles": 32,
-            "median_ms": 2.393,
+            "median_ms": 5.93,
             "max_int_error": 0
           },
           {
             "igpu_tiles": 1,
             "cpu_tiles": 31,
             "gpu_rows": 512,
-            "median_ms": 2.418,
+            "median_ms": 7.601,
             "max_int_error": 0
           },
           {
             "igpu_tiles": 2,
             "cpu_tiles": 30,
             "gpu_rows": 1024,
-            "median_ms": 3.328,
+            "median_ms": 9.402,
             "max_int_error": 0
           },
           {
             "igpu_tiles": 8,
             "cpu_tiles": 24,
             "gpu_rows": 4096,
-            "median_ms": 2.221,
+            "median_ms": 9.996,
             "max_int_error": 0
           },
           {
             "igpu_tiles": 16,
             "cpu_tiles": 16,
             "gpu_rows": 8192,
-            "median_ms": 2.415,
+            "median_ms": 8.191,
             "max_int_error": 0
           }
         ]
@@ -258,8 +258,8 @@
         ],
         "pruned_pct": 99.969,
         "surviving_rows": 10,
-        "dense_avx2_f16c_ms": 3.986,
-        "bitplane_ms": 5.247,
+        "dense_avx2_f16c_ms": 34.145,
+        "bitplane_ms": 69.874,
         "top1_exact_match": true,
         "top10_mismatches": 0,
         "passed": true

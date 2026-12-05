@@ -92,16 +92,28 @@ def compile_shared_library(src_file: Path, out_file: Path) -> bool:
     if compiler_bin not in env.get("PATH", ""):
         env["PATH"] = compiler_bin + os.pathsep + env.get("PATH", "")
 
-    # Opportunistically add -mavxvnni on leo_avx2_hw_kernels if compiler + host support it
+    # Compile base AVX2+FMA+F16C first, then upgrade with -mavxvnni ONLY if host CPUID reports AVX-VNNI
     try:
-        if is_hw_kern and c_type in ("gcc", "clang"):
-            probe_cmd = [compiler, "-O3", "-mavx2", "-mfma", "-mf16c", "-mavxvnni", "-shared", "-fPIC", str(src_file), "-o", str(out_file), "-lm"]
-            res_vnni = subprocess.run(probe_cmd, capture_output=True, text=True, check=False, env=env)
-            if res_vnni.returncode == 0:
-                print(f"[OK] Compiled {src_file.name} -> {out_file.name} (with AVX2+FMA+F16C+AVX-VNNI)")
-                return True
         res = subprocess.run(cmd, capture_output=True, text=True, check=False, env=env)
         if res.returncode == 0:
+            if is_hw_kern and c_type in ("gcc", "clang"):
+                host_has_vnni = False
+                try:
+                    probe_py = (
+                        f"import ctypes; lib=ctypes.CDLL(r'{out_file}'); "
+                        "lib.leo_probe_cpu_isa.restype=ctypes.c_uint32; "
+                        "print(int((lib.leo_probe_cpu_isa() & 8) != 0))"
+                    )
+                    pr = subprocess.run([sys.executable, "-c", probe_py], capture_output=True, text=True, check=False, env=env)
+                    host_has_vnni = pr.returncode == 0 and pr.stdout.strip().endswith("1")
+                except Exception:
+                    host_has_vnni = False
+                if host_has_vnni:
+                    probe_cmd = [compiler, "-O3", "-mavx2", "-mfma", "-mf16c", "-mavxvnni", "-shared", "-fPIC", str(src_file), "-o", str(out_file), "-lm"]
+                    res_vnni = subprocess.run(probe_cmd, capture_output=True, text=True, check=False, env=env)
+                    if res_vnni.returncode == 0:
+                        print(f"[OK] Compiled {src_file.name} -> {out_file.name} (with AVX2+FMA+F16C+AVX-VNNI)")
+                        return True
             print(f"[OK] Compiled {src_file.name} -> {out_file.name}")
             return True
         else:

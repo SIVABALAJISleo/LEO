@@ -1,77 +1,91 @@
 {
   "schema": "LEO_SHA256_SEAL_V1",
-  "timestamp_utc": "2026-12-04T17:22:41.049155+00:00",
+  "timestamp_utc": "2026-12-05T08:01:43.324346+00:00",
   "file_count": 14,
   "files": [
     {
       "path": "leo_zerobit_kernel.c",
       "bytes": 11018,
-      "sha256": "ba6d59d553ee1f2009f79b0229fa42b20089b8eaa74e788e905e4e1787a482aa"
+      "sha256": "ba6d59d553ee1f2009f79b0229fa42b20089b8eaa74e788e905e4e1787a482aa",
+      "canonical_lf": true
     },
     {
       "path": "leo_bitplane_kernel.c",
       "bytes": 8840,
-      "sha256": "d1b4bb63fba35dfd77f524af606d450275efa95aafa5dc78df29bc86f2d2a473"
+      "sha256": "d1b4bb63fba35dfd77f524af606d450275efa95aafa5dc78df29bc86f2d2a473",
+      "canonical_lf": true
     },
     {
       "path": "run_leo_zerobit_proof.py",
       "bytes": 17969,
-      "sha256": "0542febccdbf6193d83767148e80683236bcd45e9e6a0609b0c910b20530c232"
+      "sha256": "0542febccdbf6193d83767148e80683236bcd45e9e6a0609b0c910b20530c232",
+      "canonical_lf": true
     },
     {
       "path": "stage2_hybrid_tuning.py",
       "bytes": 14696,
-      "sha256": "e5ebef4114f62ce1c33c711026158116a1d2b2b76866d2dc3ca6628bb347ef8f"
+      "sha256": "e5ebef4114f62ce1c33c711026158116a1d2b2b76866d2dc3ca6628bb347ef8f",
+      "canonical_lf": true
     },
     {
       "path": "stage3_bitplane_engine.py",
       "bytes": 17293,
-      "sha256": "f42bee7458a545b6893fcc605c1770118b1144f6e9238ed074cde573eff6852e"
+      "sha256": "f42bee7458a545b6893fcc605c1770118b1144f6e9238ed074cde573eff6852e",
+      "canonical_lf": true
     },
     {
       "path": "stage4_real_model_e2e.py",
       "bytes": 15605,
-      "sha256": "0b3c01f12b0a6dae7199c70fb542977d5e4eb638d736a9d2dbdbc54d65b0541e"
+      "sha256": "0b3c01f12b0a6dae7199c70fb542977d5e4eb638d736a9d2dbdbc54d65b0541e",
+      "canonical_lf": true
     },
     {
       "path": "run_leo_full_proof.py",
-      "bytes": 6363,
-      "sha256": "e4ad741102486f953906353f163857153ae58acbbba6d6a900ab55e8bc96b026"
+      "bytes": 7026,
+      "sha256": "bbfb4b1e40e3cfbb2e607673941cd019a61e11d2715e1244b3f024a119f56973",
+      "canonical_lf": true
     },
     {
       "path": "README.md",
       "bytes": 1371,
-      "sha256": "f1af12375cfcbfaf802acbd9b3a2ed04299dff74ff07c318ca672ffb4caaa974"
+      "sha256": "f1af12375cfcbfaf802acbd9b3a2ed04299dff74ff07c318ca672ffb4caaa974",
+      "canonical_lf": true
     },
     {
       "path": "leo_zerobit_verified_proof.json",
-      "bytes": 2233,
-      "sha256": "0c8cd251a72de8cf5962b059f9eb826e29f7d485f1e0bdd0151eba16c2a60db1"
+      "bytes": 2167,
+      "sha256": "6342d9cf4524b967d3f962a5c67533b1bb50f9d8c21df031f40083dd94b3c3b0",
+      "canonical_lf": true
     },
     {
       "path": "stage2_hybrid_calibration.json",
-      "bytes": 4936,
-      "sha256": "4871403e9ca909a9555452d995b1c47e8edee2e2ba25b793341af6cb7a279c69"
+      "bytes": 4722,
+      "sha256": "f5191b0581bbb49c9f201e9bfe0928d4a707d16f6de27be2904ed1f1d99b1c3d",
+      "canonical_lf": true
     },
     {
       "path": "stage3_bitplane_verified_proof.json",
-      "bytes": 1313,
-      "sha256": "c9060d9a3b15ea1fb191eb5551c043f8efd1fe2e367a4c209243bc503438ea5e"
+      "bytes": 1258,
+      "sha256": "f9cf4441a16299329742bbf8621f5be4ae45895473bfff7634a3b3c0611a5a9f",
+      "canonical_lf": true
     },
     {
       "path": "stage4_real_model_verified_proof.json",
-      "bytes": 1714,
-      "sha256": "dfc5ef6e071d1d9b87dbf2182b561c448d9a9c9c461505c39efd8cf18c435cbc"
+      "bytes": 1631,
+      "sha256": "8592cda3fadfe48615dd6ae1473842c39a7dbdce6873d295fb95b955818af33e",
+      "canonical_lf": true
     },
     {
       "path": "leo_full_5stage_verified_proof.json",
-      "bytes": 8273,
-      "sha256": "2c98799307f156618f5d1250fb4da3f189f81c73f8ceacaae33868d1f57b3f43"
+      "bytes": 7957,
+      "sha256": "73f6bc5b36a3f7d6dbfe203f69e66eb0d2fafa932d24498689e0c7c077c164d5",
+      "canonical_lf": true
     },
     {
       "path": "checkpoints/bitnet_b158_41m.safetensors",
       "bytes": 50334664,
-      "sha256": "f194abd82c1003c34a41c3f1ceefb95c090f95d5a7173cea060acdd3c569f604"
+      "sha256": "f194abd82c1003c34a41c3f1ceefb95c090f95d5a7173cea060acdd3c569f604",
+      "canonical_lf": false
     }
   ]
 }

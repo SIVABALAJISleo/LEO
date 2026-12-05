@@ -4,7 +4,6 @@ tests/test_leo_5stage.py
 Verification suite for Pillar A 5-Stage Native Core (Stages 1-5) and SHA-256 seal.
 """
 
-import hashlib
 import json
 from pathlib import Path
 
@@ -34,6 +33,8 @@ def test_5stage_proof_artifacts_and_sha256_seal():
     assert proof["stage4_max_top_logit_diff"] == 0.0
     assert proof["stage4_passed"] is True
 
+    from zerobit.run_leo_full_proof import file_sha256
+
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert manifest["file_count"] >= 10
     for entry in manifest["files"]:
@@ -43,8 +44,4 @@ def test_5stage_proof_artifacts_and_sha256_seal():
 
             build_and_export_41m_checkpoint()
         assert target.exists(), f"Missing sealed artifact: {target}"
-        h = hashlib.sha256()
-        with open(target, "rb") as f:
-            for chunk in iter(lambda: f.read(1024 * 1024), b""):
-                h.update(chunk)
-        assert h.hexdigest() == entry["sha256"], f"SHA-256 mismatch on {entry['path']}"
+        assert file_sha256(target) == entry["sha256"], f"SHA-256 mismatch on {entry['path']}"
