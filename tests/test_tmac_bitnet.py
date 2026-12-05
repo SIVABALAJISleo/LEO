@@ -11,8 +11,23 @@ Proves that:
 5. Floating-point multiplier operations in inner loop = 0.
 """
 
+import importlib
+import sys
+from pathlib import Path
+
 import numpy as np
 import pytest
+
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+try:
+    _kpkg = importlib.import_module("kernels")
+    _local_kernels = str(_REPO_ROOT / "kernels")
+    if hasattr(_kpkg, "__path__") and _local_kernels not in list(_kpkg.__path__):
+        _kpkg.__path__.append(_local_kernels)
+except ImportError:
+    pass
 
 from kernels.tmac.tmac_engine import TMacBitNetEngine
 

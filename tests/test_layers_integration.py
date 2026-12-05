@@ -21,6 +21,16 @@ from backend.canonical.silicon_roofline_and_driver_closure import (
 from backend.hardware.detector import HardwareDetector
 from backend.hardware.igpu_sycl import IntelXeEngine
 from backend.inference.local_inference import DEFAULT_LOCAL_GGUF_PATH, LocalInferenceRunner
+import importlib as _importlib
+
+_LOCAL_KERNELS_DIR = str(Path(__file__).resolve().parents[1] / "kernels")
+try:
+    _kpkg = _importlib.import_module("kernels")
+    if hasattr(_kpkg, "__path__") and _LOCAL_KERNELS_DIR not in list(_kpkg.__path__):
+        _kpkg.__path__.append(_LOCAL_KERNELS_DIR)
+except ImportError:
+    pass
+
 from kernels.tmac.tmac_engine import TMacBitNetEngine
 from scripts.lint_hardcoded_metrics import audit_evidence_files, lint_directories
 
