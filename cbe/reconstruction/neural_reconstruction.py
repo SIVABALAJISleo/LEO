@@ -168,10 +168,12 @@ class NeuralReconstructor:
         dummy = np.zeros((64, 64, 3), dtype=np.float32)
         dummy_mv = np.zeros((64, 64, 2), dtype=np.float32)
         
-        # Warmup
+        # Warmup (64x64 shape triggers dynamic JIT compilation once)
         self.reconstruct(dummy, dummy, dummy_mv)
-        # Measured timing
-        _, _, recon_cost_ms = self.reconstruct(dummy, dummy, dummy_mv)
+        self.reconstruct(dummy, dummy, dummy_mv)
+        # Measured median across 3 steady-state passes to reject OS scheduling spikes
+        samples = [float(self.reconstruct(dummy, dummy, dummy_mv)[2]) for _ in range(3)]
+        recon_cost_ms = float(np.median(samples))
         
         cbe_total_ms = low_res_render_cost_ms + recon_cost_ms
         net_saved_ms = native_render_cost_ms - cbe_total_ms

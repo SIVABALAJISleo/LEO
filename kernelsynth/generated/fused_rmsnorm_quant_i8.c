@@ -1,5 +1,5 @@
 
-/* Synthesized by Project LEO KernelSynth v2 (evol gen=2 parent=g1_mut_pf1_gu_u2) | op=fused_rmsnorm_quant_i8 schedule=g2_mut_ac2_pf1_u2 unroll=2 prefetch=1 omp=guided chains=2 */
+/* Synthesized by Project LEO KernelSynth v3 (evol gen=1 parent=g0_u8_t512_omp_gd) | op=fused_rmsnorm_quant_i8 schedule=g1_mut_u4_t512_gu_ac4 unroll=4 tile=512 prefetch=1 omp=guided chains=4 sg_pack=1 */
 #include <math.h>
 #include <stdint.h>
 #include <immintrin.h>
@@ -11,13 +11,15 @@
 
 KS_API float fused_rmsnorm_quant_i8(const float* x, const float* weight, int8_t* out_q, uint32_t N, float eps) {
     double sum_sq = 0.0;
-    uint32_t red_lim = (N / 2U) * 2U;
+    uint32_t red_lim = (N / 4U) * 4U;
     #pragma omp parallel for reduction(+:sum_sq) schedule(guided)
-    for (int32_t i = 0; i < (int32_t)red_lim; i += 2) {
-        _mm_prefetch((const char*)(x + i + 80), _MM_HINT_T0);
+    for (int32_t i = 0; i < (int32_t)red_lim; i += 4) {
+        _mm_prefetch((const char*)(x + i + 96), _MM_HINT_T0);
         double local_s = 0.0;
         double v0 = (double)x[i + 0]; local_s += v0 * v0;
         double v1 = (double)x[i + 1]; local_s += v1 * v1;
+        double v2 = (double)x[i + 2]; local_s += v2 * v2;
+        double v3 = (double)x[i + 3]; local_s += v3 * v3;
         sum_sq += local_s;
     }
     for (uint32_t i = red_lim; i < N; ++i) {
@@ -38,11 +40,11 @@ KS_API float fused_rmsnorm_quant_i8(const float* x, const float* weight, int8_t*
     const __m256 vcomb = _mm256_set1_ps(comb);
     const __m256 vmin = _mm256_set1_ps(-127.0f);
     const __m256 vmax = _mm256_set1_ps(127.0f);
-    uint32_t vec_lim = (N / 16U) * 16U;
+    uint32_t vec_lim = (N / 32U) * 32U;
     #pragma omp parallel for schedule(guided)
-    for (int32_t i = 0; i < (int32_t)vec_lim; i += 16) {
-        _mm_prefetch((const char*)(x + i + 80), _MM_HINT_T0);
-        _mm_prefetch((const char*)(weight + i + 80), _MM_HINT_T0);
+    for (int32_t i = 0; i < (int32_t)vec_lim; i += 32) {
+        _mm_prefetch((const char*)(x + i + 96), _MM_HINT_T0);
+        _mm_prefetch((const char*)(weight + i + 96), _MM_HINT_T0);
         {
             __m256 vx = _mm256_loadu_ps(x + i + 0);
             __m256 vw = _mm256_loadu_ps(weight + i + 0);
@@ -62,6 +64,26 @@ KS_API float fused_rmsnorm_quant_i8(const float* x, const float* weight, int8_t*
             int32_t tmp[8];
             _mm256_storeu_si256((__m256i*)tmp, vi);
             for (int t = 0; t < 8; ++t) out_q[i + 8 + t] = (int8_t)tmp[t];
+        }
+        {
+            __m256 vx = _mm256_loadu_ps(x + i + 16);
+            __m256 vw = _mm256_loadu_ps(weight + i + 16);
+            __m256 vy = _mm256_mul_ps(_mm256_mul_ps(vx, vw), vcomb);
+            vy = _mm256_max_ps(vmin, _mm256_min_ps(vmax, vy));
+            __m256i vi = _mm256_cvtps_epi32(vy);
+            int32_t tmp[8];
+            _mm256_storeu_si256((__m256i*)tmp, vi);
+            for (int t = 0; t < 8; ++t) out_q[i + 16 + t] = (int8_t)tmp[t];
+        }
+        {
+            __m256 vx = _mm256_loadu_ps(x + i + 24);
+            __m256 vw = _mm256_loadu_ps(weight + i + 24);
+            __m256 vy = _mm256_mul_ps(_mm256_mul_ps(vx, vw), vcomb);
+            vy = _mm256_max_ps(vmin, _mm256_min_ps(vmax, vy));
+            __m256i vi = _mm256_cvtps_epi32(vy);
+            int32_t tmp[8];
+            _mm256_storeu_si256((__m256i*)tmp, vi);
+            for (int t = 0; t < 8; ++t) out_q[i + 24 + t] = (int8_t)tmp[t];
         }
     }
     for (uint32_t i = vec_lim; i < N; ++i) {

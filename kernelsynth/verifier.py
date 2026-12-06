@@ -188,7 +188,7 @@ class KernelSynthEngine:
                 )
 
         evol_cache_key = self.codegen.compute_hash(
-            f"evol_v2|gens={self.generations}|op={op_name}|maxc={self.max_candidates}",
+            f"evol_v3|gens={self.generations}|op={op_name}|maxc={self.max_candidates}",
             self.profile.arch_tag,
         )
         if self.use_cache:
@@ -228,7 +228,7 @@ class KernelSynthEngine:
         for gen in range(self.generations):
             gen_valid: List[Dict[str, Any]] = []
             for cand in population:
-                sig = (cand.unroll, cand.use_openmp, cand.prefetch, cand.omp_schedule, cand.accum_chains)
+                sig = (cand.unroll, getattr(cand, "tile_size", 256), cand.use_openmp, cand.prefetch, cand.omp_schedule, cand.accum_chains)
                 if sig in evaluated_sigs:
                     continue
                 evaluated_sigs.add(sig)
@@ -248,6 +248,7 @@ class KernelSynthEngine:
                             "schedule_id": cand.schedule_id,
                             "parent_schedule_id": cand.parent_schedule_id,
                             "unroll": cand.unroll,
+                            "tile_size": getattr(cand, "tile_size", 256),
                             "prefetch": cand.prefetch,
                             "omp_schedule": cand.omp_schedule,
                             "accum_chains": cand.accum_chains,
@@ -330,6 +331,7 @@ class KernelSynthEngine:
             speedup=best["sp"],
             generations=self.generations,
             p95_ms=best["p95_ms"],
+            tile_size=getattr(best["cand"], "tile_size", 256),
             lineage=lineage,
         )
         return SynthesisResult(

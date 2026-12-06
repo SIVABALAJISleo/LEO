@@ -569,5 +569,55 @@ def test_pillar_g_unified_two_pathway_reservoir():
     assert p4["ecore_bg_processed_mb"] > 0.0
 
 
+def test_leo_vgpu_level_zero_and_two_tier_7_subsystems() -> None:
+    """Verify Level Zero/SPIR-V/OpenCL/C99 subgroup kernels, SemanticVGPU 7 subsystems, KernelSynth v3, and Honesty Guard."""
+    from kernelsynth.planner import SchedulePlanner
+    from kernelsynth.profiler import profile_target
+    from vgpu.level_zero_probe import probe_level_zero_and_subgroups, run_subgroup_verification
+    from vgpu.semantic_vgpu import SUBSYSTEMS, SemanticVGPU, run_vgpu_suite
+
+    probe = probe_level_zero_and_subgroups()
+    assert probe.c_compiler_path is not None
+
+    sg_rep = run_subgroup_verification(write_proof=True)
+    ver = sg_rep["verification"]
+    assert ver["passed"] is True
+    assert ver["cpu_gemv_rel_l2"] < 1e-5
+    assert ver["cpu_butterfly_max_abs_err"] == 0.0
+    if ver.get("opencl_gemv_rel_l2") is not None:
+        assert ver["opencl_gemv_rel_l2"] < 1e-5
+    if ver.get("spirv_subgroup_max_abs_err") is not None:
+        assert ver["spirv_subgroup_max_abs_err"] == 0.0
+
+    spv_path = REPO_ROOT / "vgpu" / "generated" / "vgpu_subgroup_reduce.spv"
+    assert spv_path.exists() and spv_path.read_bytes()[:4] == b"\x03\x02\x23\x07"
+
+    vgpu = SemanticVGPU()
+    tier_dense, _, _ = vgpu.classify_workload({"subsystem": "matrix_tensor", "density": 0.99, "incompressible": True})
+    assert tier_dense == "TIER_2_EXACT_FALLBACK"
+
+    rep = run_vgpu_suite(write_proof=True)
+    assert rep["all_verified"] is True
+    assert rep["offline_only"] is True
+    assert sorted(rep["subsystems_covered"]) == sorted(SUBSYSTEMS)
+    assert rep["tier1_count"] >= 5 and rep["tier2_count"] >= 3
+
+    planner = SchedulePlanner()
+    cands = planner.generate_candidates("fused_q4_gemv", profile_target(), max_candidates=4)
+    muts = planner.mutate_and_crossover("fused_q4_gemv", cands[:2], profile_target(), gen=1, max_candidates=4)
+    assert any(c.tile_size != cands[0].tile_size for c in muts), "Expected KernelSynth v3 tile_size mutation"
+
+    # Refresh reports & verify BENCH_VGPU_* registry entries + 0 audit violations
+    from bench.run_all_layers import main as run_all_main
+    from scripts.audit_claims import audit_claim_files
+
+    assert run_all_main() == 0
+    reg = json.loads((REPO_ROOT / "reports" / "benchmark_registry.json").read_text(encoding="utf-8"))
+    by_id = {b["bench_id"]: b for b in reg.get("benchmarks", [])}
+    assert "BENCH_VGPU_TWO_TIER_DISPATCH" in by_id and by_id["BENCH_VGPU_TWO_TIER_DISPATCH"]["status"] == "PASS"
+    assert "BENCH_VGPU_SUBGROUP_KERNEL" in by_id and by_id["BENCH_VGPU_SUBGROUP_KERNEL"]["status"] == "PASS"
+    assert audit_claim_files() == []
+
+
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q"]))

@@ -171,6 +171,21 @@ def compute_ssim(ref_rgb: np.ndarray, dec_rgb: np.ndarray) -> float:
     return round(_frame_ssim(ref_rgb, dec_rgb), 5)
 
 
+def generate_synthetic_frame(width: int, height: int, frame_idx: int) -> np.ndarray:
+    """Generate one deterministic structured RGB24 motion video frame without external media downloads."""
+    y_grid = np.linspace(0.0, 255.0, height, dtype=np.float32)[:, None]
+    x_grid = np.linspace(0.0, 255.0, width, dtype=np.float32)[None, :]
+    frame = np.empty((height, width, 3), dtype=np.uint8)
+    shift = frame_idx * 14.0
+    frame[:, :, 0] = np.clip(0.65 * x_grid + 40.0 * np.sin((x_grid + shift) * 0.045), 0, 255).astype(np.uint8)
+    frame[:, :, 1] = np.clip(0.65 * y_grid + 40.0 * np.cos((y_grid - shift) * 0.045), 0, 255).astype(np.uint8)
+    frame[:, :, 2] = np.clip(127.0 + 90.0 * np.sin((x_grid + y_grid + shift * 2.0) * 0.025), 0, 255).astype(np.uint8)
+    bx = 80 + (frame_idx * 48) % max(160, width - 320)
+    by = 80 + (frame_idx * 24) % max(160, height - 240)
+    frame[by : by + 120, bx : bx + 200] = (235, 240, 255)
+    return frame
+
+
 def generate_synthetic_video(width: int, height: int, n_frames: int) -> np.ndarray:
     """Generate deterministic structured RGB24 motion video frames without external media downloads."""
     y_grid = np.linspace(0.0, 255.0, height, dtype=np.float32)[:, None]
@@ -178,13 +193,9 @@ def generate_synthetic_video(width: int, height: int, n_frames: int) -> np.ndarr
     frames = np.empty((n_frames, height, width, 3), dtype=np.uint8)
     for t in range(n_frames):
         shift = t * 14.0
-        r = np.clip(0.65 * x_grid + 40.0 * np.sin((x_grid + shift) * 0.045), 0, 255)
-        g = np.clip(0.65 * y_grid + 40.0 * np.cos((y_grid - shift) * 0.045), 0, 255)
-        b = np.clip(127.0 + 90.0 * np.sin((x_grid + y_grid + shift * 2.0) * 0.025), 0, 255)
-        frames[t, :, :, 0] = r.astype(np.uint8)
-        frames[t, :, :, 1] = g.astype(np.uint8)
-        frames[t, :, :, 2] = b.astype(np.uint8)
-        # Moving sharp HUD box tests crisp edge fidelity under compression
+        frames[t, :, :, 0] = np.clip(0.65 * x_grid + 40.0 * np.sin((x_grid + shift) * 0.045), 0, 255).astype(np.uint8)
+        frames[t, :, :, 1] = np.clip(0.65 * y_grid + 40.0 * np.cos((y_grid - shift) * 0.045), 0, 255).astype(np.uint8)
+        frames[t, :, :, 2] = np.clip(127.0 + 90.0 * np.sin((x_grid + y_grid + shift * 2.0) * 0.025), 0, 255).astype(np.uint8)
         bx = 80 + (t * 48) % max(160, width - 320)
         by = 80 + (t * 24) % max(160, height - 240)
         frames[t, by : by + 120, bx : bx + 200] = (235, 240, 255)
@@ -326,8 +337,167 @@ def transcode_and_verify(
     )
 
 
-def run_media_qsv_suite() -> Dict[str, Any]:
-    """Run real 4K H.264 & HEVC hardware QSV vs CPU baseline transcoding + PSNR/SSIM validation."""
+def transcode_streaming_and_verify(
+    ffmpeg_exe: str,
+    width: int,
+    height: int,
+    n_frames: int,
+    codec: str,
+    fps: int = 30,
+    tdp_watts: float = 45.0,
+) -> MediaTranscodeResult:
+    """
+    Stream n_frames directly via stdin/stdout pipe so sustained --frames 120 runs
+    never exceed working-set memory budgets while timing true steady-state encode FPS.
+    """
+    frame_bytes = width * height * 3
+    raw_bytes = int(n_frames * frame_bytes)
+    is_qsv = "qsv" in codec
+    backend_tag = "INTEL_QSV_HARDWARE" if is_qsv else "CPU_SOFTWARE_FFMPEG"
+
+    # Pre-build a small 16-frame deterministic motion cycle (~95 MB @ 1080p) so
+    # Python frame generation stays outside the encode wall-clock critical path.
+    cycle_n = min(n_frames, 16)
+    cycle_frames = generate_synthetic_video(width, height, cycle_n)
+
+    with tempfile.TemporaryDirectory() as td:
+        td_path = Path(td)
+        enc_path = td_path / f"encoded_{codec}.mp4"
+        in_raw_path = td_path / "cycle16.rgb"
+        in_raw_path.write_bytes(cycle_frames.tobytes())
+
+        # Generate exact n_frames via rawvideo input list (zero Python pipe stall)
+        concat_txt = td_path / "concat.txt"
+        repeats = (n_frames + cycle_n - 1) // cycle_n
+        concat_txt.write_text(
+            "\n".join(f"file '{in_raw_path.as_posix()}'" for _ in range(repeats)),
+            encoding="utf-8",
+        )
+        # Concatenate raw loop file on disk only if <= 800 MB, otherwise pipe exact frames
+        stream_via_pipe = raw_bytes > 800 * 1024 * 1024
+
+        enc_cmd = [ffmpeg_exe, "-hide_banner", "-y"]
+        if stream_via_pipe:
+            enc_cmd.extend(["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}", "-r", str(fps), "-i", "pipe:0"])
+        else:
+            full_raw = td_path / "full_input.rgb"
+            with open(full_raw, "wb") as rf:
+                rem = n_frames
+                while rem > 0:
+                    take = min(rem, cycle_n)
+                    rf.write(cycle_frames[:take].tobytes())
+                    rem -= take
+            enc_cmd.extend(["-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}", "-r", str(fps), "-i", str(full_raw)])
+
+        enc_cmd.extend(["-c:v", codec])
+        if is_qsv:
+            enc_cmd.extend(["-pix_fmt", "nv12", "-global_quality", "22", "-look_ahead", "0"])
+        else:
+            preset = "fast" if codec in ("libx264", "libx265") else "medium"
+            enc_cmd.extend(["-pix_fmt", "yuv420p", "-preset", preset, "-crf", "22"])
+        enc_cmd.extend(["-frames:v", str(n_frames), str(enc_path)])
+
+        enc_log_path = td_path / f"encode_{codec}.log"
+        e0 = _read_linux_rapl_uj()
+        t0 = time.perf_counter_ns()
+        with enc_log_path.open("wb") as err_f:
+            proc = subprocess.Popen(
+                enc_cmd,
+                stdin=subprocess.PIPE if stream_via_pipe else subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=err_f,
+            )
+            ps_child = None
+            try:
+                ps_child = psutil.Process(proc.pid)
+            except Exception:
+                ps_child = None
+            if stream_via_pipe and proc.stdin is not None:
+                rem = n_frames
+                while rem > 0:
+                    take = min(rem, cycle_n)
+                    proc.stdin.write(cycle_frames[:take].tobytes())
+                    rem -= take
+                proc.stdin.close()
+            last_cpu_s = 0.0
+            while proc.poll() is None:
+                if ps_child is not None:
+                    try:
+                        ct = ps_child.cpu_times()
+                        last_cpu_s = max(last_cpu_s, float(ct.user + ct.system))
+                    except Exception:
+                        pass
+                time.sleep(0.01)
+            rc = proc.wait()
+        wall_ms = (time.perf_counter_ns() - t0) / 1e6
+        e1 = _read_linux_rapl_uj()
+        if rc != 0 or not enc_path.exists():
+            err_tail = enc_log_path.read_text(encoding="utf-8", errors="replace")[-500:]
+            raise RuntimeError(f"FFmpeg encode failed for {codec} ({rc}): {err_tail}")
+
+        cpu_time_ms = last_cpu_s * 1000.0
+        compressed_bytes = int(enc_path.stat().st_size)
+
+        # Decode first min(n_frames, 16) frames via stdout pipe to verify PSNR/SSIM with bounded RAM
+        check_n = min(n_frames, 16)
+        dec_codec = codec if (is_qsv and codec in ("h264_qsv", "hevc_qsv", "av1_qsv")) else None
+        dec_cmd = [ffmpeg_exe, "-hide_banner", "-y"]
+        if dec_codec:
+            dec_cmd.extend(["-c:v", dec_codec])
+        dec_cmd.extend(["-i", str(enc_path), "-frames:v", str(check_n), "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"])
+        dec_proc = subprocess.run(dec_cmd, capture_output=True)
+        if dec_proc.returncode != 0 and dec_codec:
+            dec_proc = subprocess.run(
+                [ffmpeg_exe, "-hide_banner", "-y", "-i", str(enc_path), "-frames:v", str(check_n), "-f", "rawvideo", "-pix_fmt", "rgb24", "pipe:1"],
+                capture_output=True,
+            )
+        if dec_proc.returncode != 0 or len(dec_proc.stdout) < check_n * frame_bytes:
+            raise RuntimeError(f"FFmpeg decode failed for {codec}")
+
+        dec_sample = np.frombuffer(dec_proc.stdout[: check_n * frame_bytes], dtype=np.uint8).reshape((check_n, height, width, 3))
+        psnr_db = compute_psnr(cycle_frames[:check_n], dec_sample)
+        ssim = compute_ssim(cycle_frames[:check_n], dec_sample)
+
+    fps_meas = float(n_frames) / max(wall_ms / 1000.0, 1e-6)
+    comp_ratio = float(raw_bytes) / max(float(compressed_bytes), 1.0)
+    if e0 is not None and e1 is not None and e1 >= e0:
+        joules = round((e1 - e0) / 1e6, 6)
+        energy_src = "measured_rapl"
+    else:
+        joules = round(tdp_watts * (wall_ms / 1000.0), 6)
+        energy_src = "estimated_tdp"
+
+    return MediaTranscodeResult(
+        codec=codec,
+        backend=backend_tag,
+        resolution=f"{width}x{height}",
+        width=width,
+        height=height,
+        frames=n_frames,
+        fps_target=fps,
+        wall_ms=round(wall_ms, 2),
+        measured_fps=round(fps_meas, 2),
+        cpu_time_ms=round(cpu_time_ms, 2),
+        cpu_offload_ratio=round(wall_ms / max(cpu_time_ms, 1.0), 3),
+        compressed_bytes=compressed_bytes,
+        raw_bytes=raw_bytes,
+        compression_ratio=round(comp_ratio, 2),
+        psnr_db=psnr_db,
+        ssim=ssim,
+        joules_per_task=joules,
+        energy_source=energy_src,
+        passed=bool(psnr_db >= 28.0 and ssim >= 0.85 and compressed_bytes > 0),
+    )
+
+
+def run_media_qsv_suite(
+    n_frames: int = 8,
+    width: Optional[int] = None,
+    height: Optional[int] = None,
+) -> Dict[str, Any]:
+    """Run real H.264 & HEVC hardware QSV vs CPU baseline transcoding + PSNR/SSIM validation."""
+    import argparse  # noqa: F401
+
     caps = probe_qsv_capabilities()
     if not caps.get("ffmpeg_found"):
         rep = {
@@ -335,6 +505,7 @@ def run_media_qsv_suite() -> Dict[str, Any]:
             "ffmpeg_found": False,
             "qsv_available": False,
             "status": "NO_FFMPEG_BINARY",
+            "frames": int(n_frames),
             "runs": [],
             "passed": False,
         }
@@ -345,18 +516,26 @@ def run_media_qsv_suite() -> Dict[str, Any]:
     qsv_encs = caps["qsv_encoders"]
     sw_encs = caps["sw_encoders"]
 
-    # Generate crisp 4K UHD (3840x2160) 8-frame sequence in memory (~199 MB raw RGB)
-    frames_4k = generate_synthetic_video(3840, 2160, n_frames=8)
+    # Default 3840x2160 8 frames for quick smoke test, 1920x1080 120 frames (4s @ 30fps) for sustained throughput
+    w = int(width) if width is not None else (1920 if n_frames >= 60 else 3840)
+    h = int(height) if height is not None else (1080 if n_frames >= 60 else 2160)
+    use_streaming = (n_frames * w * h * 3) > (240 * 1024 * 1024)
+    frames_buf = None if use_streaming else generate_synthetic_video(w, h, n_frames=n_frames)
     runs: List[MediaTranscodeResult] = []
     comparisons: List[Dict[str, Any]] = []
 
+    res_label = "1080P" if (w, h) == (1920, 1080) else "4K"
     pairs: List[Tuple[str, str, str]] = [
-        ("H264_4K", "libx264", "h264_qsv"),
-        ("HEVC_4K", "libx265", "hevc_qsv"),
+        (f"H264_{res_label}", "libx264", "h264_qsv"),
+        (f"HEVC_{res_label}", "libx265", "hevc_qsv"),
     ]
     for label, sw_c, qsv_c in pairs:
-        sw_res = transcode_and_verify(ffmpeg_exe, frames_4k, sw_c) if sw_c in sw_encs else None
-        qsv_res = transcode_and_verify(ffmpeg_exe, frames_4k, qsv_c) if qsv_c in qsv_encs else None
+        if use_streaming:
+            sw_res = transcode_streaming_and_verify(ffmpeg_exe, w, h, n_frames, sw_c) if sw_c in sw_encs else None
+            qsv_res = transcode_streaming_and_verify(ffmpeg_exe, w, h, n_frames, qsv_c) if qsv_c in qsv_encs else None
+        else:
+            sw_res = transcode_and_verify(ffmpeg_exe, frames_buf, sw_c) if sw_c in sw_encs else None
+            qsv_res = transcode_and_verify(ffmpeg_exe, frames_buf, qsv_c) if qsv_c in qsv_encs else None
         if sw_res:
             runs.append(sw_res)
         if qsv_res:
@@ -364,10 +543,14 @@ def run_media_qsv_suite() -> Dict[str, Any]:
         if sw_res and qsv_res:
             comparisons.append({
                 "pair": label,
+                "frames": n_frames,
+                "resolution": f"{w}x{h}",
                 "sw_codec": sw_c,
                 "qsv_codec": qsv_c,
                 "sw_wall_ms": sw_res.wall_ms,
                 "qsv_wall_ms": qsv_res.wall_ms,
+                "sw_measured_fps": sw_res.measured_fps,
+                "qsv_measured_fps": qsv_res.measured_fps,
                 "speedup_qsv_vs_sw": round(sw_res.wall_ms / max(qsv_res.wall_ms, 1e-6), 3),
                 "sw_cpu_time_ms": sw_res.cpu_time_ms,
                 "qsv_cpu_time_ms": qsv_res.cpu_time_ms,
@@ -377,18 +560,34 @@ def run_media_qsv_suite() -> Dict[str, Any]:
 
     report = {
         "module": "media_qsv",
+        "benchmark_mode": "sustained_120f" if n_frames >= 60 else "quick_smoke",
+        "frames": int(n_frames),
+        "resolution": f"{w}x{h}",
         "host": f"{platform.system()} {platform.release()} | {platform.processor()}",
         "capabilities": caps,
         "comparisons": comparisons,
         "runs": [r.to_dict() for r in runs],
         "all_verified": len(runs) > 0 and all(r.passed for r in runs),
     }
-    PROOF_OUT.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    out_file = (
+        PROOF_OUT.parent / "media_qsv_120f_verified_proof.json"
+        if n_frames >= 60
+        else PROOF_OUT
+    )
+    out_file.write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
 
 
-def main() -> int:
-    rep = run_media_qsv_suite()
+def main(argv: Optional[List[str]] = None) -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Project LEO Intel QSV vs CPU Media Transcode Benchmark")
+    parser.add_argument("--frames", type=int, default=8, help="Number of frames to encode/decode (use 120 for 4s@30fps sustained QSV test)")
+    parser.add_argument("--width", type=int, default=None, help="Override frame width")
+    parser.add_argument("--height", type=int, default=None, help="Override frame height")
+    args = parser.parse_args(argv)
+
+    rep = run_media_qsv_suite(n_frames=args.frames, width=args.width, height=args.height)
     print(json.dumps(rep, indent=2))
     return 0 if rep.get("all_verified") else 1
 

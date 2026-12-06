@@ -1,5 +1,5 @@
 
-/* Synthesized by Project LEO KernelSynth v2 (evol gen=2 parent=g1_mut_pf0_gu_u4) | op=fused_relu2_sparse_gate schedule=g2_mut_u8_gu_ac2 unroll=8 prefetch=0 omp=guided chains=2 */
+/* Synthesized by Project LEO KernelSynth v3 (evol gen=1 parent=g0_u8_t512_omp_gd) | op=fused_relu2_sparse_gate schedule=g1_mut_t128_pf0_st_u8 unroll=8 tile=128 prefetch=0 omp=static chains=4 sg_pack=1 */
 #include <stdint.h>
 #include <immintrin.h>
 #ifdef _WIN32
@@ -11,7 +11,7 @@
 KS_API void fused_relu2_sparse_gate(const float* gate, const float* up, float* out, uint32_t N) {
     const __m256 zero = _mm256_setzero_ps();
     uint32_t vec_lim = (N / 64U) * 64U;
-    #pragma omp parallel for schedule(guided)
+    #pragma omp parallel for schedule(static)
     for (int32_t i = 0; i < (int32_t)vec_lim; i += 64) {
         
         {

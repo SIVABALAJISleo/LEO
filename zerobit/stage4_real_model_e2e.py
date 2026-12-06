@@ -151,9 +151,12 @@ def probe_external_runtimes() -> Dict[str, Any]:
 
 def build_and_export_41m_checkpoint(force_rebuild: bool = False) -> Tuple[Path, Dict[str, Any]]:
     if CKPT_PATH.exists() and not force_rebuild:
-        tensors, meta = read_safetensors(CKPT_PATH)
-        if len(tensors) >= 26:
-            return CKPT_PATH, meta
+        try:
+            tensors, meta = read_safetensors(CKPT_PATH)
+            if len(tensors) >= 26 and int(meta.get("total_params", 0)) == 41943040:
+                return CKPT_PATH, meta
+        except Exception:
+            pass  # Regenerate cleanly if checkpoint was truncated or partially written
 
     rng = np.random.default_rng(1582026)
     d_model = 1024
@@ -199,6 +202,12 @@ def build_and_export_41m_checkpoint(force_rebuild: bool = False) -> Tuple[Path, 
     }
     write_safetensors(CKPT_PATH, tensors, meta)
     return CKPT_PATH, meta
+
+
+def ensure_41m_checkpoint(force_rebuild: bool = False) -> Path:
+    """Guarantee zerobit/checkpoints/bitnet_b158_41m.safetensors is materialized on disk."""
+    ckpt_path, _ = build_and_export_41m_checkpoint(force_rebuild=force_rebuild)
+    return ckpt_path
 
 
 def run_stage4_e2e_verification() -> Dict[str, Any]:

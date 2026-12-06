@@ -33,8 +33,16 @@ except ImportError:
 
 try:
     import llama_cpp
-    _HAS_LLAMA_CPP = True
-except ImportError:
+    import subprocess
+    import sys
+
+    _probe = subprocess.run(
+        [sys.executable, "-c", "import llama_cpp; llama_cpp.llama_backend_init()"],
+        capture_output=True,
+        timeout=10,
+    )
+    _HAS_LLAMA_CPP = _probe.returncode == 0
+except Exception:
     _HAS_LLAMA_CPP = False
 
 

@@ -50,16 +50,25 @@ class KernelCache:
             arch_data = {}
         ops_idx = arch_data.setdefault("ops", {})
         op_name = meta.get("op_name", "")
+        lineage_list = list(meta.get("evolutionary_lineage", []))
+        lineage_edges = [
+            f"{step.get('parent_schedule_id', 'root')}->{step.get('schedule_id', '')}"
+            for step in lineage_list
+            if step.get("schedule_id")
+        ]
         if op_name:
             ops_idx[op_name] = {
                 "op_hash": meta.get("op_hash"),
                 "schedule_id": meta.get("schedule_id"),
+                "tile_size": meta.get("tile_size", 256),
                 "speedup": meta.get("speedup"),
                 "p95_ms": meta.get("p95_ms", 0.0),
                 "generations": meta.get("generations", 1),
-                "evolutionary_lineage": meta.get("evolutionary_lineage", []),
+                "lineage_edges": lineage_edges,
+                "evolutionary_lineage": lineage_list,
                 "manifest_path": str(op_manifest_path),
             }
+        arch_data["schema"] = "kernelsynth_v3"
         arch_data["arch_tag"] = arch_tag
         arch_manifest.write_text(json.dumps(arch_data, indent=2), encoding="utf-8")
 
@@ -75,6 +84,7 @@ class KernelCache:
         speedup: float,
         generations: int = 1,
         p95_ms: float = 0.0,
+        tile_size: int = 256,
         lineage: Optional[List[Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
         ed = self.entry_dir(arch_tag, op_hash)
@@ -94,14 +104,22 @@ class KernelCache:
         review_c = GENERATED_DIR / f"{op_name}.c"
         review_c.write_text(c_source, encoding="utf-8")
 
+        lineage_edges = [
+            f"{step.get('parent_schedule_id', 'root')}->{step.get('schedule_id', '')}"
+            for step in (lineage or [])
+            if step.get("schedule_id")
+        ]
         meta = {
+            "schema": "kernelsynth_v3",
             "op_name": op_name,
             "op_hash": op_hash,
             "arch_tag": arch_tag,
             "schedule_id": schedule_id,
+            "tile_size": int(tile_size),
             "speedup": round(float(speedup), 3),
             "p95_ms": round(float(p95_ms), 4),
             "generations": int(generations),
+            "lineage_edges": lineage_edges,
             "evolutionary_lineage": lineage or [],
             "source_path": str(dst_c),
             "review_source_path": str(review_c),

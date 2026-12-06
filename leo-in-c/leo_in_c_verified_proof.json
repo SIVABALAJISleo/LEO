@@ -25,10 +25,10 @@
     "ram_2M": {
       "cmd": "--ram 2M --steps 6 --prompt-token 5",
       "pinned_mb": 0.0,
-      "os_peak_rss_mb": 5.1,
+      "os_peak_rss_mb": 5.11,
       "nvme_streamed_mb": 70.46,
-      "elapsed_ms": 513.62,
-      "tok_per_sec": 11.68,
+      "elapsed_ms": 428.85,
+      "tok_per_sec": 13.99,
       "bitplane_lm_skip_pct": 99.89,
       "token_ids": "1891,61,4331,8113,5490,5795",
       "token_sha256": "c6dddaf422ef61b7bcd8f91af99bc5308131232ec9827b64560e4d24973da6e1"
@@ -36,10 +36,10 @@
     "ram_16M": {
       "cmd": "--ram 16M --steps 6 --prompt-token 5",
       "pinned_mb": 13.25,
-      "os_peak_rss_mb": 21.1,
+      "os_peak_rss_mb": 21.11,
       "nvme_streamed_mb": 30.59,
-      "elapsed_ms": 184.31,
-      "tok_per_sec": 32.55,
+      "elapsed_ms": 209.69,
+      "tok_per_sec": 28.61,
       "bitplane_lm_skip_pct": 99.89,
       "token_ids": "1891,61,4331,8113,5490,5795",
       "token_sha256": "c6dddaf422ef61b7bcd8f91af99bc5308131232ec9827b64560e4d24973da6e1"
@@ -47,10 +47,10 @@
     "ram_full": {
       "cmd": "--ram full --steps 6 --prompt-token 5",
       "pinned_mb": 55.6,
-      "os_peak_rss_mb": 75.51,
+      "os_peak_rss_mb": 75.53,
       "nvme_streamed_mb": 0.03,
-      "elapsed_ms": 21.1,
-      "tok_per_sec": 284.42,
+      "elapsed_ms": 23.24,
+      "tok_per_sec": 258.21,
       "bitplane_lm_skip_pct": 0.0,
       "token_ids": "1891,61,4331,8113,5490,5795",
       "token_sha256": "c6dddaf422ef61b7bcd8f91af99bc5308131232ec9827b64560e4d24973da6e1"
@@ -58,10 +58,10 @@
     "ram_16M_spec_1": {
       "cmd": "--ram 16M --spec 1 --steps 6 --prompt-token 5",
       "pinned_mb": 13.25,
-      "os_peak_rss_mb": 21.18,
+      "os_peak_rss_mb": 21.13,
       "nvme_streamed_mb": 18.7,
-      "elapsed_ms": 156.67,
-      "tok_per_sec": 38.3,
+      "elapsed_ms": 167.35,
+      "tok_per_sec": 35.85,
       "bitplane_lm_skip_pct": 99.89,
       "token_ids": "1891,61,4331,8113,5490,5795",
       "token_sha256": "c6dddaf422ef61b7bcd8f91af99bc5308131232ec9827b64560e4d24973da6e1"

@@ -30,23 +30,27 @@ class KernelCodegen:
             sched = "static"
         unroll = max(1, min(8, int(getattr(cand, "unroll", 2))))
         chains = max(1, min(4, int(getattr(cand, "accum_chains", 1))))
+        tile_size = max(64, int(getattr(cand, "tile_size", 256)))
         prefetch = bool(getattr(cand, "prefetch", False))
+        subgroup_pack = bool(getattr(cand, "subgroup_pack", False))
         gen = int(getattr(cand, "generation", 0))
         parent_id = getattr(cand, "parent_schedule_id", "root")
+        omp_chunk = max(16, tile_size // 4) if sched == "dynamic" else ""
+        sched_clause = f"{sched}, {omp_chunk}" if omp_chunk else sched
 
-        omp_pragma = f"#pragma omp parallel for schedule({sched})" if cand.use_openmp else ""
+        omp_pragma = f"#pragma omp parallel for schedule({sched_clause})" if cand.use_openmp else ""
         omp_red_pragma = (
-            f"#pragma omp parallel for reduction(+:sum_sq) schedule({sched})"
+            f"#pragma omp parallel for reduction(+:sum_sq) schedule({sched_clause})"
             if cand.use_openmp else ""
         )
         omp_max_pragma = (
-            f"#pragma omp parallel for reduction(max:max_abs) schedule({sched})"
+            f"#pragma omp parallel for reduction(max:max_abs) schedule({sched_clause})"
             if cand.use_openmp else ""
         )
         header_meta = (
-            f"/* Synthesized by Project LEO KernelSynth v2 (evol gen={gen} parent={parent_id}) "
-            f"| op={op_name} schedule={cand.schedule_id} unroll={unroll} prefetch={int(prefetch)} "
-            f"omp={sched} chains={chains} */"
+            f"/* Synthesized by Project LEO KernelSynth v3 (evol gen={gen} parent={parent_id}) "
+            f"| op={op_name} schedule={cand.schedule_id} unroll={unroll} tile={tile_size} "
+            f"prefetch={int(prefetch)} omp={sched} chains={chains} sg_pack={int(subgroup_pack)} */"
         )
 
         if op_name == "fused_rmsnorm_quant_i8":

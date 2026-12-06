@@ -17,8 +17,8 @@
   "token_mismatches": 0,
   "max_top_logit_diff": 0.0,
   "mean_lm_head_pruned_pct": 99.32,
-  "reference_ms": 6559.55,
-  "leo_stack_ms": 251.16,
+  "reference_ms": 1532.19,
+  "leo_stack_ms": 181.9,
   "reference_tokens": [
     4,
     2495,
@@ -72,7 +72,7 @@
         "GPU"
       ],
       "hetero_gpu_cpu_ready": true,
-      "version": "2026.2.1-21919-ede283a88e3-releases/2026/2",
+      "version": "2026.5.0-23836-f36b4c17f38-releases/2026/5",
       "eagle3_mtp_supported": true
     },
     "llama_cpp": {

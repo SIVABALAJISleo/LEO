@@ -12,7 +12,9 @@ offline:
 target_hardware:
   laptop_model: "Lenovo IdeaPad Slim 3 15IAH8"
   os: "Windows 11 64-bit"
-  cpu_spec: "Intel Core i5-12450H"
+  cpu_spec: "13th Gen Intel Core i5-13420H"
+  probed_cpu_brand: "13th Gen Intel(R) Core(TM) i5-13420H"
+  hardware_profile: "ideapad_slim3_15iah8_i5_13420h_xe48eu"
   host_probe_policy: "live_runtime"
   physical_cores: 8
   p_cores: 4
@@ -136,3 +138,11 @@ pillars:
     freshness_steps: 8
     l3_bus_threshold_mb: 12.0
     min_speedup_gate: 1.10
+  vgpu:
+    enabled: true
+    prefer_tier1: true
+    min_speedup_gate: 1.10
+    prefer_level_zero_subgroups: true
+    allow_software_fallback: true
+    rel_l2_tol: 1.0e-5
+    subgroup_width_target: 16

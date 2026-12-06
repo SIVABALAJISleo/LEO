@@ -93,7 +93,7 @@ class SparsityEngine:
         if max_allowed_error is not None and max_abs_err > max_allowed_error:
             error_satisfied = False
 
-        faster_than_dense = total_sparse_pipeline_ms < t_dense_ms
+        faster_than_dense = (density < 0.90) and (total_sparse_pipeline_ms < t_dense_ms)
 
         use_sparse = faster_than_dense and error_satisfied
 
