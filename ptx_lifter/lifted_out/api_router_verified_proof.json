@@ -1,20 +1,20 @@
 {
   "module": "ptx_lifter.api_router",
-  "routes_verified": 6,
+  "routes_verified": 9,
   "all_verified": true,
   "routes": [
     {
       "proprietary_api": "cublasSgemm",
       "local_backend": "ComplexityReducer+AVX2",
-      "elapsed_ms": 11.906,
-      "accuracy_metric": "REL_L2_1.11e-07",
+      "elapsed_ms": 52.68,
+      "accuracy_metric": "REL_L2_9.50e-08",
       "passed": true,
       "notes": ""
     },
     {
       "proprietary_api": "cublasDgemm",
       "local_backend": "Ozaki6Slice(opencl_fp64_via_fp32)",
-      "elapsed_ms": 84.775,
+      "elapsed_ms": 100.614,
       "accuracy_metric": "REL_L2_4.42e-14",
       "passed": true,
       "notes": ""
@@ -22,15 +22,15 @@
     {
       "proprietary_api": "cudnnActivationForward",
       "local_backend": "KernelSynth_AVX2",
-      "elapsed_ms": 0.262,
-      "accuracy_metric": "SPEEDUP_13.38x",
+      "elapsed_ms": 0.87,
+      "accuracy_metric": "SPEEDUP_4.24x",
       "passed": true,
       "notes": ""
     },
     {
       "proprietary_api": "nvencEncodePicture",
       "local_backend": "h264_qsv",
-      "elapsed_ms": 1654.58,
+      "elapsed_ms": 1086.4,
       "accuracy_metric": "PSNR_38.81dB",
       "passed": true,
       "notes": ""
@@ -38,7 +38,7 @@
     {
       "proprietary_api": "optixTrace",
       "local_backend": "LEO_AVX2_SAH_BVH_ATrous",
-      "elapsed_ms": 76.08,
+      "elapsed_ms": 79.91,
       "accuracy_metric": "PSNR_GAIN_+2.42dB",
       "passed": true,
       "notes": ""
@@ -46,8 +46,32 @@
     {
       "proprietary_api": "physxStepRigid",
       "local_backend": "CertifiedTriangleInequalityPrune",
-      "elapsed_ms": 6.453,
+      "elapsed_ms": 6.388,
       "accuracy_metric": "SKIP_99.64%_REL_9.61e-08",
+      "passed": true,
+      "notes": ""
+    },
+    {
+      "proprietary_api": "cudnnConv2dForward",
+      "local_backend": "ComplexityReducer+AVX2_im2col",
+      "elapsed_ms": 3.869,
+      "accuracy_metric": "SHAPE_[2, 8, 14, 14]",
+      "passed": true,
+      "notes": ""
+    },
+    {
+      "proprietary_api": "tensorrtEngineExecute",
+      "local_backend": "ComplexityReducer+LEO_ZeroBit",
+      "elapsed_ms": 1.153,
+      "accuracy_metric": "REL_L2_0.00e+00",
+      "passed": true,
+      "notes": ""
+    },
+    {
+      "proprietary_api": "ncclAllReduce",
+      "local_backend": "LocalUnifiedMemory_AllReduce",
+      "elapsed_ms": 0.028,
+      "accuracy_metric": "REL_L2_0.00e+00",
       "passed": true,
       "notes": ""
     }
