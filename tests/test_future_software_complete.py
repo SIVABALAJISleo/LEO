@@ -486,7 +486,7 @@ def test_pillar_e2_formal_mathematical_proofs():
 
     rep = verify_all_invariants()
     assert rep["all_verified"] is True
-    assert len(rep["invariants"]) == 3
+    assert len(rep["invariants"]) == 4
     for inv in rep["invariants"]:
         assert inv["passed"] is True
         if rep["z3_solver_available"]:
