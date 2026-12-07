@@ -1,5 +1,5 @@
 
-/* Synthesized by Project LEO KernelSynth v3 (evol gen=1 parent=g0_u8_t512_omp_gd) | op=fused_rmsnorm_quant_i8 schedule=g1_mut_u4_t512_gu_ac4 unroll=4 tile=512 prefetch=1 omp=guided chains=4 sg_pack=1 */
+/* Synthesized by Project LEO KernelSynth v3 (evol gen=2 parent=g1_xover_u4_t256_pf0_st) | op=fused_rmsnorm_quant_i8 schedule=g2_mut_t512_pf1_gu_u4 unroll=4 tile=512 prefetch=1 omp=guided chains=2 sg_pack=1 */
 #include <math.h>
 #include <stdint.h>
 #include <immintrin.h>
@@ -11,15 +11,13 @@
 
 KS_API float fused_rmsnorm_quant_i8(const float* x, const float* weight, int8_t* out_q, uint32_t N, float eps) {
     double sum_sq = 0.0;
-    uint32_t red_lim = (N / 4U) * 4U;
+    uint32_t red_lim = (N / 2U) * 2U;
     #pragma omp parallel for reduction(+:sum_sq) schedule(guided)
-    for (int32_t i = 0; i < (int32_t)red_lim; i += 4) {
+    for (int32_t i = 0; i < (int32_t)red_lim; i += 2) {
         _mm_prefetch((const char*)(x + i + 96), _MM_HINT_T0);
         double local_s = 0.0;
         double v0 = (double)x[i + 0]; local_s += v0 * v0;
         double v1 = (double)x[i + 1]; local_s += v1 * v1;
-        double v2 = (double)x[i + 2]; local_s += v2 * v2;
-        double v3 = (double)x[i + 3]; local_s += v3 * v3;
         sum_sq += local_s;
     }
     for (uint32_t i = red_lim; i < N; ++i) {
