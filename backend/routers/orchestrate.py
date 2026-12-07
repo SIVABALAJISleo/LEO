@@ -3,9 +3,14 @@ from fastapi import APIRouter, Request, Depends
 from pydantic import BaseModel, Field
 from typing import Optional
 
-from archive_engines.legacy_layers.v42_ultimate_orchestrator import global_v42_ultimate_orchestrator
-from archive_engines.legacy_layers.v43_software_first_orchestrator import get_v43_orchestrator
-from archive_engines.legacy_layers.v_infinity_orchestrator import get_vinfinity_orchestrator
+try:
+    from archive_engines.legacy_layers.v42_ultimate_orchestrator import global_v42_ultimate_orchestrator
+    from archive_engines.legacy_layers.v43_software_first_orchestrator import get_v43_orchestrator
+    from archive_engines.legacy_layers.v_infinity_orchestrator import get_vinfinity_orchestrator
+except ImportError:
+    global_v42_ultimate_orchestrator = None
+    get_v43_orchestrator = None
+    get_vinfinity_orchestrator = None
 
 from backend.security.rbac import PermissionChecker
 

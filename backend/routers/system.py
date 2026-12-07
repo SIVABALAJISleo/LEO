@@ -2,8 +2,12 @@ import time
 import sys
 import platform
 from fastapi import APIRouter
-from archive_engines.legacy_layers.v43_software_first_orchestrator import get_v43_orchestrator
-from archive_engines.legacy_layers.v_infinity_orchestrator import get_vinfinity_orchestrator
+try:
+    from archive_engines.legacy_layers.v43_software_first_orchestrator import get_v43_orchestrator
+    from archive_engines.legacy_layers.v_infinity_orchestrator import get_vinfinity_orchestrator
+except ImportError:
+    get_v43_orchestrator = None
+    get_vinfinity_orchestrator = None
 
 router = APIRouter()
 _system_boot_time = time.time()

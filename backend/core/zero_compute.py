@@ -44,7 +44,10 @@ from backend.shadow.shadow_store import global_shadow_store
 from backend.intelligence.intent_trajectory import global_intent_trajectory
 from backend.intelligence.knowledge_field import global_knowledge_field
 from backend.predictive.massive_prediction_engine import global_massive_predictor
-from archive_engines.orchestration.chaos_containment import global_chaos_containment
+try:
+    from archive_engines.orchestration.chaos_containment import global_chaos_containment
+except ImportError:
+    global_chaos_containment = None
 from backend.micro_models.router import global_micro_router
 from backend.intelligence.rag import global_rag_engine
 from backend.intelligence.reasoning import reasoning_expert
