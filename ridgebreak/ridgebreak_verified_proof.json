@@ -1,0 +1,19 @@
+{
+  "module": "ridgebreak",
+  "benchmark_id": "BENCH_BREAKTHROUGH_RIDGEBREAK_EXACT",
+  "vocab": 1024,
+  "dim": 512,
+  "n_tokens": 32,
+  "gamma": 4,
+  "seq_ms": 13.976,
+  "ridgebreak_ms": 3.031,
+  "speedup": 4.612,
+  "exact_token_parity": true,
+  "sha256_match": true,
+  "self_falsification": {
+    "low_alpha": 0.12,
+    "adapted_gamma": 1,
+    "fallback_exact": true
+  },
+  "passed": true
+}

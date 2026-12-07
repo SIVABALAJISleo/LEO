@@ -1,0 +1,16 @@
+{
+  "module": "lightfield",
+  "benchmark_id": "BENCH_BREAKTHROUGH_LIGHTFIELD_RESTIR",
+  "resolution": "256x192",
+  "ref_16spp_ms": 94.672,
+  "lightfield_1spp_ms": 0.446,
+  "speedup": 212.46,
+  "psnr_noisy_1spp_db": 21.96,
+  "psnr_lightfield_db": 33.46,
+  "psnr_gain_db": 11.5,
+  "self_falsification": {
+    "instant_light_change_stale_psnr_db": 7.44,
+    "reservoir_reset_triggered": true
+  },
+  "passed": true
+}
