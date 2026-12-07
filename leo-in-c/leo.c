@@ -883,17 +883,18 @@ static int inspect_gguf_file(const char *path) {
 #ifdef _WIN32
     HANDLE h = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
     if (h == INVALID_HANDLE_VALUE) { fprintf(stderr, "[ERROR] Cannot open GGUF: %s\n", path); return -1; }
+    FILE *fp = fopen(path, "rb");
+    if (!fp) { fprintf(stderr, "[ERROR] Cannot open GGUF: %s\n", path); return -1; }
+#ifdef _WIN32
     LARGE_INTEGER li;
-    if (!GetFileSizeEx(h, &li)) { CloseHandle(h); return -2; }
+    if (!GetFileSizeEx(h, &li)) { CloseHandle(h); fclose(fp); return -2; }
     fsz = (uint64_t)li.QuadPart;
     CloseHandle(h);
 #else
     struct stat st;
-    if (stat(path, &st) != 0) { fprintf(stderr, "[ERROR] Cannot stat GGUF: %s\n", path); return -1; }
+    if (fstat(fileno(fp), &st) != 0) { fclose(fp); fprintf(stderr, "[ERROR] Cannot stat GGUF: %s\n", path); return -1; }
     fsz = (uint64_t)st.st_size;
 #endif
-    FILE *fp = fopen(path, "rb");
-    if (!fp) { fprintf(stderr, "[ERROR] Cannot open GGUF: %s\n", path); return -1; }
     uint8_t hdr[24];
     if (fread(hdr, 1U, 24U, fp) != 24U) { fclose(fp); return -2; }
     if (memcmp(hdr, "GGUF", 4) != 0) {
