@@ -1,5 +1,5 @@
 {
-  "timestamp_utc": "2026-12-07T16:13:48.671942+00:00",
+  "timestamp_utc": "2026-12-07T16:26:44.230650+00:00",
   "roofline": {
     "host_os": "Windows 10",
     "cpu_brand": "13th Gen Intel(R) Core(TM) i5-13420H",
@@ -9,34 +9,34 @@
     "igpu_name": "Intel(R) UHD Graphics",
     "igpu_eus": 48,
     "igpu_usm_mb": 7106,
-    "stream_copy_gb_s": 31.23,
-    "stream_triad_gb_s": 34.23,
-    "fp32_peak_gflops": 167.45,
-    "fp64_peak_gflops": 63.72,
-    "ridge_point_fp32_flops_per_byte": 4.89,
-    "ridge_point_fp64_flops_per_byte": 1.86
+    "stream_copy_gb_s": 30.06,
+    "stream_triad_gb_s": 34.18,
+    "fp32_peak_gflops": 186.6,
+    "fp64_peak_gflops": 105.44,
+    "ridge_point_fp32_flops_per_byte": 5.46,
+    "ridge_point_fp64_flops_per_byte": 3.08
   },
   "workloads": {
     "dense_fp32_gemv_2048": {
       "workload_id": "dense_fp32_gemv_2048",
-      "median_ms": 0.6084,
-      "p95_ms": 0.7884,
-      "min_ms": 0.4525,
-      "max_ms": 0.8732,
-      "peak_ram_mb": 119.84,
-      "joules_per_task": 0.027378,
+      "median_ms": 0.4704,
+      "p95_ms": 0.5845,
+      "min_ms": 0.4094,
+      "max_ms": 0.5878,
+      "peak_ram_mb": 215.41,
+      "joules_per_task": 0.021168,
       "energy_source": "estimated_tdp",
       "samples_ms": [
-        0.8732,
-        0.6847,
-        0.6578,
-        0.6161,
-        0.4954,
-        0.4525,
-        0.5483,
-        0.6007,
-        0.5171,
-        0.6497
+        0.5805,
+        0.5878,
+        0.5513,
+        0.4768,
+        0.464,
+        0.4105,
+        0.4211,
+        0.4307,
+        0.4094,
+        0.4868
       ]
     }
   },
