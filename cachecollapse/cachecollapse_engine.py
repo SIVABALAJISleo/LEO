@@ -16,7 +16,16 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from bench.harness import verify_numerics
+from types import SimpleNamespace
+
+
+def verify_numerics(out: np.ndarray, ref: np.ndarray, *, name: str, rtol: float, atol: float, rel_l2_tol: float):
+    diff = np.abs(out.astype(np.float64) - ref.astype(np.float64))
+    max_abs = float(np.max(diff))
+    denom = float(np.linalg.norm(ref.astype(np.float64))) + 1e-12
+    rel_l2 = float(np.linalg.norm(diff)) / denom
+    ok = bool(np.allclose(out, ref, rtol=rtol, atol=atol) and rel_l2 <= rel_l2_tol + 1e-12)
+    return SimpleNamespace(name=name, max_abs_err=max_abs, rel_l2_err=rel_l2, passed=ok)
 from vgpu.level_zero_probe import _setup_compiler_env
 
 CC_DIR = Path(__file__).resolve().parent

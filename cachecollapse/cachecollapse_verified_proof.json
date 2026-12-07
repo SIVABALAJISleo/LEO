@@ -1,0 +1,22 @@
+{
+  "module": "cachecollapse",
+  "benchmarks": {
+    "BENCH_BREAKTHROUGH_CACHECOLLAPSE_MONARCH": {
+      "dense_ms": 1.716,
+      "monarch_ms": 1.823,
+      "l2_footprint_kb": 64.0,
+      "rel_l2_err": 1.073158606877801e-07,
+      "passed": true
+    },
+    "BENCH_BREAKTHROUGH_CACHECOLLAPSE_MADDNESS": {
+      "maddness_ms": 0.072,
+      "max_abs_err": 0.0,
+      "passed": true
+    }
+  },
+  "self_falsification": {
+    "ill_conditioned_cond": 269.26,
+    "routed_to_exact": true
+  },
+  "passed": true
+}
