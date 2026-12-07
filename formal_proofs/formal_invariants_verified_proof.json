@@ -40,6 +40,16 @@
       ],
       "false_pruning_possible": false,
       "passed": true
+    },
+    {
+      "invariant": "VecLUT_I1_Code_And_Block64_Overflow_Safety",
+      "method": "z3_smt_unsat",
+      "z3_unsat_verified": true,
+      "max_i1_code": 242,
+      "max_single_group_lut": 635,
+      "max_51group_int16": 32385,
+      "int16_safe_limit": 32767,
+      "passed": true
     }
   ],
   "all_verified": true

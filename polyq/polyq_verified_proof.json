@@ -1,0 +1,13 @@
+{
+  "module": "polyq",
+  "benchmark_id": "BENCH_BREAKTHROUGH_POLYQ_FRACTIONAL",
+  "avg_bpw": 1.725,
+  "polyq_ms": 16.34,
+  "rel_l2_err": 0.2145,
+  "cosine_sim": 0.97709,
+  "self_falsification": {
+    "flat_spectrum_salience_ratio": 1.929,
+    "routed_to_exact": true
+  },
+  "passed": true
+}

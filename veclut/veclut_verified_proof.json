@@ -1,0 +1,15 @@
+{
+  "module": "veclut",
+  "benchmark_id": "BENCH_BREAKTHROUGH_VECLUT_1TO16",
+  "bpw": 1.6,
+  "pack_lossless": true,
+  "lut_kb": 243.0,
+  "fits_l2_1280kb": true,
+  "veclut_1to16_ms": 4.3372,
+  "max_int_error": 0,
+  "self_falsification": {
+    "untiled_spill_detected_if_gt_1280kb": true,
+    "fallback_n1_to_zerobit": true
+  },
+  "passed": true
+}

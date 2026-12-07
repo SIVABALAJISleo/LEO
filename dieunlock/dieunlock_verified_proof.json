@@ -1,0 +1,25 @@
+{
+  "module": "dieunlock",
+  "isa_check": {
+    "vpdpbusd": true,
+    "sha256rnds2": true,
+    "avx512_absent": true
+  },
+  "benchmarks": {
+    "BENCH_BREAKTHROUGH_DIEUNLOCK_VNNI": {
+      "ref_int64_ms": 5.053,
+      "vnni_ms": 1.581,
+      "speedup": 3.2,
+      "max_int_error": 0,
+      "passed": true
+    },
+    "BENCH_BREAKTHROUGH_DIEUNLOCK_SHANI": {
+      "bytes": 1048576,
+      "sha256_ms": 0.966,
+      "sha256_prefix": "44a22d7014008c37",
+      "note": "Shannon incompressibility on random bytes remains a hard physical law (0% Raw Hardware Parity).",
+      "passed": true
+    }
+  },
+  "passed": true
+}
