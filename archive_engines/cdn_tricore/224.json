@@ -1,6 +1,0 @@
-{
-  "id": 224,
-  "domain": "INFO",
-  "signature": ["latency", "of", "status"],
-  "response": "Resolution: Accessing INFO for 'latency'. Action: status of."
-}

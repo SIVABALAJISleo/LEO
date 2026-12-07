@@ -1,6 +1,0 @@
-{
-  "id": 190,
-  "domain": "SYSTEM",
-  "signature": ["index", "manifest", "silently"],
-  "response": "Resolution: Accessing SYSTEM for 'manifest'. Action: index."
-}

@@ -1,6 +1,0 @@
-{
-  "id": 119,
-  "domain": "SYSTEM",
-  "signature": ["registry", "restore", "silently"],
-  "response": "Resolution: Accessing SYSTEM for 'registry'. Action: restore."
-}

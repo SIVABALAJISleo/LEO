@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "project-leo"
+version = "3.0.0"
+description = "Project LEO (Raptor 3) — Unified Software-Only Semantic Virtual GPU & Performance Stack"
+readme = "README.md"
+requires-python = ">=3.11"
+
+[project.scripts]
+leo = "leo_cli.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["leo_cli*"]

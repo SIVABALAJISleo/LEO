@@ -1,6 +1,0 @@
-{
-  "id": 297,
-  "domain": "INFO",
-  "signature": ["alpha", "node", "show"],
-  "response": "Resolution: Accessing INFO for 'node alpha'. Action: show."
-}

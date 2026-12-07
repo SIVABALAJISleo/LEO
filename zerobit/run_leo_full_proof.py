@@ -163,5 +163,28 @@ def run_all_5_stages() -> int:
     return 0
 
 
+def verify_seal() -> int:
+    if not MANIFEST_OUT.exists():
+        print(f"[FAIL] Missing manifest: {MANIFEST_OUT}")
+        return 1
+    manifest = json.loads(MANIFEST_OUT.read_text(encoding="utf-8"))
+    files = manifest.get("files", [])
+    ok = 0
+    for entry in files:
+        p = ZEROBIT_DIR / entry["path"]
+        if not p.exists():
+            print(f"[FAIL] Missing sealed artifact: {entry['path']}")
+            return 1
+        actual = file_sha256(p)
+        if actual != entry["sha256"]:
+            print(f"[FAIL] SHA-256 mismatch for {entry['path']}: {actual} != {entry['sha256']}")
+            return 1
+        ok += 1
+    print(f"[PASS] SHA-256 seal verified: {ok}/{len(files)} artifacts match")
+    return 0
+
+
 if __name__ == "__main__":
+    if "--verify-seal" in sys.argv:
+        sys.exit(verify_seal())
     sys.exit(run_all_5_stages())

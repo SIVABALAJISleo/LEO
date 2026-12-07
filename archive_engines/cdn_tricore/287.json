@@ -1,6 +1,0 @@
-{
-  "id": 287,
-  "domain": "SYSTEM",
-  "signature": ["files", "log", "synchronize"],
-  "response": "Resolution: Accessing SYSTEM for 'log files'. Action: synchronize."
-}

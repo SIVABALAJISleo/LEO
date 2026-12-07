@@ -1,6 +1,0 @@
-{
-  "id": 216,
-  "domain": "CONTROL",
-  "signature": ["cooling", "reset", "system"],
-  "response": "Resolution: Accessing CONTROL for 'cooling system'. Action: reset."
-}

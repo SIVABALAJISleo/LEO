@@ -17,8 +17,8 @@
   "token_mismatches": 0,
   "max_top_logit_diff": 0.0,
   "mean_lm_head_pruned_pct": 99.32,
-  "reference_ms": 1532.19,
-  "leo_stack_ms": 181.9,
+  "reference_ms": 2088.66,
+  "leo_stack_ms": 155.96,
   "reference_tokens": [
     4,
     2495,

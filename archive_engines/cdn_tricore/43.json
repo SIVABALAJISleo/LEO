@@ -1,6 +1,0 @@
-{
-  "id": 43,
-  "domain": "CONTROL",
-  "signature": ["alpha", "node", "start"],
-  "response": "Resolution: Accessing CONTROL for 'alpha node'. Action: start."
-}

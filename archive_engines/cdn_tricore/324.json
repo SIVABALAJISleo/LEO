@@ -1,6 +1,0 @@
-{
-  "id": 324,
-  "domain": "SYSTEM",
-  "signature": ["identity", "restore", "table"],
-  "response": "Resolution: Accessing SYSTEM for 'identity table'. Action: restore."
-}

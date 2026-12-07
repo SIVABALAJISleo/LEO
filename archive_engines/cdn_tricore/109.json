@@ -1,6 +1,0 @@
-{
-  "id": 109,
-  "domain": "CONTROL",
-  "signature": ["kill", "uplink"],
-  "response": "Resolution: Accessing CONTROL for 'uplink'. Action: kill."
-}

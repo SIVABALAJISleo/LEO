@@ -1,6 +1,0 @@
-{
-  "id": 186,
-  "domain": "CONTROL",
-  "signature": ["delta", "kill", "subsystem"],
-  "response": "Resolution: Accessing CONTROL for 'subsystem delta'. Action: kill."
-}
