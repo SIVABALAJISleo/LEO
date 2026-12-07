@@ -880,12 +880,11 @@ static int parse_safetensors_shard(LeoCatalogue *cat, const char *path) {
 /* GGUF v2/v3 header & FNV-1a tensor catalogue inspector (no full weights loaded) */
 static int inspect_gguf_file(const char *path) {
     uint64_t fsz = 0ULL;
-#ifdef _WIN32
-    HANDLE h = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-    if (h == INVALID_HANDLE_VALUE) { fprintf(stderr, "[ERROR] Cannot open GGUF: %s\n", path); return -1; }
     FILE *fp = fopen(path, "rb");
     if (!fp) { fprintf(stderr, "[ERROR] Cannot open GGUF: %s\n", path); return -1; }
 #ifdef _WIN32
+    HANDLE h = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (h == INVALID_HANDLE_VALUE) { fclose(fp); fprintf(stderr, "[ERROR] Cannot open GGUF: %s\n", path); return -1; }
     LARGE_INTEGER li;
     if (!GetFileSizeEx(h, &li)) { CloseHandle(h); fclose(fp); return -2; }
     fsz = (uint64_t)li.QuadPart;

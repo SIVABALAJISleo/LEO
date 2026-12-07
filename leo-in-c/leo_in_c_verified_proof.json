@@ -27,8 +27,8 @@
       "pinned_mb": 0.0,
       "os_peak_rss_mb": 5.08,
       "nvme_streamed_mb": 70.46,
-      "elapsed_ms": 536.43,
-      "tok_per_sec": 11.19,
+      "elapsed_ms": 618.83,
+      "tok_per_sec": 9.7,
       "bitplane_lm_skip_pct": 99.89,
       "token_ids": "1891,61,4331,8113,5490,5795",
       "token_sha256": "c6dddaf422ef61b7bcd8f91af99bc5308131232ec9827b64560e4d24973da6e1"
@@ -36,10 +36,10 @@
     "ram_16M": {
       "cmd": "--ram 16M --steps 6 --prompt-token 5",
       "pinned_mb": 13.25,
-      "os_peak_rss_mb": 21.11,
+      "os_peak_rss_mb": 21.12,
       "nvme_streamed_mb": 30.59,
-      "elapsed_ms": 217.55,
-      "tok_per_sec": 27.58,
+      "elapsed_ms": 248.97,
+      "tok_per_sec": 24.1,
       "bitplane_lm_skip_pct": 99.89,
       "token_ids": "1891,61,4331,8113,5490,5795",
       "token_sha256": "c6dddaf422ef61b7bcd8f91af99bc5308131232ec9827b64560e4d24973da6e1"
@@ -47,10 +47,10 @@
     "ram_full": {
       "cmd": "--ram full --steps 6 --prompt-token 5",
       "pinned_mb": 55.6,
-      "os_peak_rss_mb": 75.49,
+      "os_peak_rss_mb": 75.47,
       "nvme_streamed_mb": 0.03,
-      "elapsed_ms": 20.3,
-      "tok_per_sec": 295.5,
+      "elapsed_ms": 23.32,
+      "tok_per_sec": 257.29,
       "bitplane_lm_skip_pct": 0.0,
       "token_ids": "1891,61,4331,8113,5490,5795",
       "token_sha256": "c6dddaf422ef61b7bcd8f91af99bc5308131232ec9827b64560e4d24973da6e1"
@@ -58,10 +58,10 @@
     "ram_16M_spec_1": {
       "cmd": "--ram 16M --spec 1 --steps 6 --prompt-token 5",
       "pinned_mb": 13.25,
-      "os_peak_rss_mb": 21.12,
+      "os_peak_rss_mb": 21.17,
       "nvme_streamed_mb": 18.7,
-      "elapsed_ms": 137.77,
-      "tok_per_sec": 43.55,
+      "elapsed_ms": 174.52,
+      "tok_per_sec": 34.38,
       "bitplane_lm_skip_pct": 99.89,
       "token_ids": "1891,61,4331,8113,5490,5795",
       "token_sha256": "c6dddaf422ef61b7bcd8f91af99bc5308131232ec9827b64560e4d24973da6e1"
