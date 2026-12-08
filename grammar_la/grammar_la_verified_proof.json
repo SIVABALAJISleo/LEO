@@ -1,0 +1,16 @@
+{
+  "module": "grammar_la",
+  "benchmark_id": "BENCH_BREAKTHROUGH_GRAMMAR_LA",
+  "dense_bytes": 524288,
+  "slp_bytes": 16512,
+  "compression_ratio": 31.75,
+  "dense_ms": 1.1964,
+  "slp_ms": 0.0369,
+  "rel_l2_error": 0.0,
+  "self_falsification": {
+    "incompressible_slp_bytes": 524416,
+    "incompressible_dense_bytes": 524288,
+    "fallback_passthrough": true
+  },
+  "passed": true
+}

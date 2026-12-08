@@ -1,0 +1,17 @@
+{
+  "module": "qtt_basis",
+  "benchmark_id": "BENCH_BREAKTHROUGH_QTT_FIELD",
+  "N": 16384,
+  "L": 14,
+  "max_chi": 4,
+  "dense_bytes": 131072,
+  "qtt_bytes": 2880,
+  "compression_ratio": 45.51,
+  "qtt_ms": 4.492,
+  "rel_l2_error": 3.613681163580517e-15,
+  "self_falsification": {
+    "white_noise_rel_l2_error": 0.9906,
+    "fallback_to_dense": true
+  },
+  "passed": true
+}

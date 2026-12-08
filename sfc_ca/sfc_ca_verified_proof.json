@@ -1,0 +1,17 @@
+{
+  "module": "sfc_ca",
+  "benchmark_id": "BENCH_BREAKTHROUGH_SFC_CA_GEMM",
+  "shape": [
+    256,
+    256,
+    256
+  ],
+  "tile_size": 64,
+  "sfc_ms": 6.071,
+  "rel_l2_error": 1.451332423130225e-07,
+  "self_falsification": {
+    "tiny_16x16_ref_ms": 0.4921,
+    "roofline_stop_for_l1_resident": true
+  },
+  "passed": true
+}

@@ -1,0 +1,19 @@
+{
+  "module": "ozakicrt",
+  "benchmark_id": "BENCH_BREAKTHROUGH_OZAKICRT_FP64",
+  "moduli": [
+    251,
+    241,
+    239,
+    233
+  ],
+  "ref_fp64_ms": 3.645,
+  "ozakicrt_ms": 6.479,
+  "rel_l2_error": 2.1795778900331066e-16,
+  "max_err": 4.263256414560601e-14,
+  "self_falsification": {
+    "ill_conditioned_cond": 10000000.0,
+    "fallback_to_native_fp64": true
+  },
+  "passed": true
+}

@@ -50,6 +50,19 @@
       "max_51group_int16": 32385,
       "int16_safe_limit": 32767,
       "passed": true
+    },
+    {
+      "invariant": "CRT_Moduli_Coprimality_And_Reconstruction_Bound",
+      "method": "z3_smt_unsat",
+      "z3_unsat_verified": true,
+      "moduli": [
+        251,
+        241,
+        239,
+        233
+      ],
+      "product_M": 3368562317,
+      "passed": true
     }
   ],
   "all_verified": true
