@@ -1,0 +1,70 @@
+{
+  "zerobit": {
+    "status": "fully_implemented_and_tested",
+    "proof": "zerobit/leo_full_5stage_verified_proof.json"
+  },
+  "leo-in-c": {
+    "status": "fully_implemented_and_tested",
+    "proof": "leo-in-c/leo_in_c_verified_proof.json"
+  },
+  "ptx_lifter": {
+    "status": "fully_implemented_and_tested",
+    "proof": "ptx_lifter/lifted_out/ptx_lifter_verified_proof.json"
+  },
+  "kernelsynth": {
+    "status": "fully_implemented_and_tested",
+    "proof": "kernelsynth/manifest.json"
+  },
+  "formal_proofs": {
+    "status": "fully_implemented_and_tested",
+    "proof": "formal_proofs/formal_invariants_verified_proof.json"
+  },
+  "media_qsv": {
+    "status": "fully_implemented_and_tested",
+    "proof": "media_qsv/media_qsv_120f_verified_proof.json"
+  },
+  "render_embree": {
+    "status": "fully_implemented_and_tested",
+    "proof": "render_embree/render_embree_verified_proof.json"
+  },
+  "reservoir": {
+    "status": "fully_implemented_and_tested",
+    "proof": "reservoir/reservoir_verified_proof.json"
+  },
+  "vgpu": {
+    "status": "fully_implemented_and_tested",
+    "proof": "vgpu/vgpu_verified_proof.json"
+  },
+  "ridgebreak": {
+    "status": "fully_implemented_and_tested",
+    "proof": "ridgebreak/ridgebreak_verified_proof.json"
+  },
+  "cachecollapse": {
+    "status": "fully_implemented_and_tested",
+    "proof": "cachecollapse/cachecollapse_verified_proof.json"
+  },
+  "lightfield": {
+    "status": "fully_implemented_and_tested",
+    "proof": "lightfield/lightfield_verified_proof.json"
+  },
+  "dieunlock": {
+    "status": "fully_implemented_and_tested",
+    "proof": "dieunlock/dieunlock_verified_proof.json"
+  },
+  "veclut": {
+    "status": "fully_implemented_and_tested",
+    "proof": "veclut/veclut_verified_proof.json"
+  },
+  "polyq": {
+    "status": "fully_implemented_and_tested",
+    "proof": "polyq/polyq_verified_proof.json"
+  },
+  "hyper_cco": {
+    "status": "implemented_core_occf",
+    "files": 36
+  },
+  "backend/hardware": {
+    "status": "implemented_with_live_probe",
+    "files": 10
+  }
+}
