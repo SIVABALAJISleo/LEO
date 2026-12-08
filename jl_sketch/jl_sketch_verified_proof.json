@@ -1,0 +1,17 @@
+{
+  "module": "jl_sketch",
+  "benchmark_id": "BENCH_OPEN_FRONTIER_JL_SKETCH",
+  "mode": "APPROXIMATE",
+  "d": 4096,
+  "k": 512,
+  "mem_reduction": 8.0,
+  "ref_ms": 0.1242,
+  "jl_sketch_ms": 0.3232,
+  "rel_l2_error": 0.0557,
+  "max_err": 640.21,
+  "self_falsification": {
+    "tight_eps": 0.0001,
+    "escalated_to_exact": true
+  },
+  "passed": true
+}

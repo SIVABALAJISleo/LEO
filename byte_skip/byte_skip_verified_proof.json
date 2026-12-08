@@ -1,0 +1,18 @@
+{
+  "module": "byte_skip",
+  "benchmark_id": "BENCH_OPEN_FRONTIER_BYTE_SKIP",
+  "mode": "EXACT+SKIPPED",
+  "bytes_total": 1048576,
+  "bytes_actually_moved": 65536,
+  "bytes_skipped": 983040,
+  "bytes_skipped_pct": 93.75,
+  "baseline_ms": 2.8859,
+  "byte_skip_ms": 0.5702,
+  "speedup": 5.06,
+  "max_err": 0.0,
+  "self_falsification": {
+    "dense_100pct_active_bytes_skipped": 0,
+    "dense_100pct_active_ms": 0.6237
+  },
+  "passed": true
+}

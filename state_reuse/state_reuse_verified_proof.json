@@ -1,0 +1,16 @@
+{
+  "module": "state_reuse",
+  "benchmark_id": "BENCH_OPEN_FRONTIER_STATE_REUSE",
+  "mode": "CACHED+EXACT",
+  "reused_bytes": 524288,
+  "recomputed_bytes": 16384,
+  "full_recompute_ms": 38.0254,
+  "state_reuse_ms": 2.5134,
+  "speedup": 15.13,
+  "sha256_exact_match": true,
+  "self_falsification": {
+    "novel_input_hit_rate": 0.0,
+    "cache_lookup_ms": 0.6592
+  },
+  "passed": true
+}

@@ -1,0 +1,16 @@
+{
+  "module": "krylov_solve",
+  "benchmark_id": "BENCH_OPEN_FRONTIER_KRYLOV_SOLVE",
+  "mode": "EXACT",
+  "n": 2048,
+  "iterations": 15,
+  "rel_residual": 3.6890747497586976e-09,
+  "cg_ms": 0.685,
+  "dense_bytes_avoided": 33554432,
+  "workspace_bytes": 65536,
+  "self_falsification": {
+    "indefinite_rel_residual": 1601.1223,
+    "fallback_to_direct_solver": true
+  },
+  "passed": true
+}
