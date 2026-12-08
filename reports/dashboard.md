@@ -6,16 +6,16 @@ Active focus metric: `latency` (all figures backed by `BENCH_*` IDs in `reports/
 
 | Bench ID | Layer | Workload | Focus Value | Speedup | Peak RAM (MB) | Energy (J, Source) | Accuracy | Status |
 |---|---|---|---|---:|---:|---|---|---|
-| `BENCH_L0_STREAM_ROOFLINE` | Layer_0_Roofline | stream_triad_and_fp32_fp64_peak | 1.150 ms (p95 3.115 ms) | 1.00x | 119.7 | 0.05177 J (estimated_tdp) | EXACT_REFERENCE | PASS |
-| `BENCH_L2_SPARSE_CSR` | Layer_2_Complexity | complexity_sparse_csr_2048 | 0.210 ms (p95 0.231 ms) | 5.68x | 119.7 | 0.00943 J (estimated_tdp) | REL_ERR_1.35e-07 | PASS |
-| `BENCH_L2_LOWRANK_SVD` | Layer_2_Complexity | complexity_lowrank_svd_1024_r16 | 0.029 ms (p95 0.032 ms) | 11.01x | 119.7 | 0.00131 J (estimated_tdp) | REL_ERR_3.93e-07 | PASS |
-| `BENCH_L3_7B_PACKED_FIT` | Layer_3_Compression | llama_7b_packed_sub1bit_bitcos_fit | 3353.363 ms (p95 3521.032 ms) | 24.75x | 555.8 | 905.40810 J (estimated_tdp) | ZERO_DENSE_MAT_fit | PASS |
-| `BENCH_L4_KS_1_FUSED_RMSNORM_QUANT_I8` | Layer_4_KernelSynth | kernelsynth_fused_rmsnorm_quant_i8 | 0.580 ms (p95 0.702 ms) | 7.20x | 119.7 | 0.02611 J (estimated_tdp) | REL_L2_0.00e+00 | PASS |
-| `BENCH_L4_KS_2_FUSED_RELU2_SPARSE_GATE` | Layer_4_KernelSynth | kernelsynth_fused_relu2_sparse_gate | 0.296 ms (p95 0.358 ms) | 8.60x | 119.7 | 0.01334 J (estimated_tdp) | REL_L2_0.00e+00 | PASS |
-| `BENCH_L4_KS_3_FUSED_Q4_GEMV` | Layer_4_KernelSynth | kernelsynth_fused_q4_gemv | 1.183 ms (p95 1.274 ms) | 8.79x | 119.7 | 0.05325 J (estimated_tdp) | REL_L2_2.43e-07 | PASS |
-| `BENCH_L5_OZAKI_FP64_VIA_FP32` | Layer_5_Precision | ozaki_6slice_fp64_kappa_1e6 | 1.114 ms (p95 1.170 ms) | 1.00x | 119.7 | 0.05013 J (estimated_tdp) | REL_L2_7.39e-16 | PASS |
-| `BENCH_L5_VPMADDUBSW_BF16` | Layer_5_Precision | ozaki_int8_vpmaddubsw_bf16 | 1.230 ms (p95 1.353 ms) | 68.61x | 119.7 | 0.05536 J (estimated_tdp) | REL_L2_1.05e-02 | PASS |
-| `BENCH_L6_OVERBUDGET_192MB` | Layer_6_Orchestration | mmap_prefetch_192mb_under_64mb | 8.306 ms (p95 13.024 ms) | 0.84x | 64.0 | 0.37377 J (estimated_tdp) | EXACT_0_ABS_ERR | PASS |
+| `BENCH_L0_STREAM_ROOFLINE` | Layer_0_Roofline | stream_triad_and_fp32_fp64_peak | 0.475 ms (p95 0.828 ms) | 1.00x | 119.7 | 0.02136 J (estimated_tdp) | EXACT_REFERENCE | PASS |
+| `BENCH_L2_SPARSE_CSR` | Layer_2_Complexity | complexity_sparse_csr_2048 | 0.187 ms (p95 0.205 ms) | 5.17x | 119.7 | 0.00840 J (estimated_tdp) | REL_ERR_1.35e-07 | PASS |
+| `BENCH_L2_LOWRANK_SVD` | Layer_2_Complexity | complexity_lowrank_svd_1024_r16 | 0.028 ms (p95 0.030 ms) | 11.55x | 119.7 | 0.00124 J (estimated_tdp) | REL_ERR_3.93e-07 | PASS |
+| `BENCH_L3_7B_PACKED_FIT` | Layer_3_Compression | llama_7b_packed_sub1bit_bitcos_fit | 3740.102 ms (p95 3927.107 ms) | 24.75x | 555.8 | 1009.82745 J (estimated_tdp) | ZERO_DENSE_MAT_fit | PASS |
+| `BENCH_L4_KS_1_FUSED_RMSNORM_QUANT_I8` | Layer_4_KernelSynth | kernelsynth_fused_rmsnorm_quant_i8 | 1.665 ms (p95 5.748 ms) | 3.62x | 119.7 | 0.07492 J (estimated_tdp) | REL_L2_0.00e+00 | PASS |
+| `BENCH_L4_KS_2_FUSED_RELU2_SPARSE_GATE` | Layer_4_KernelSynth | kernelsynth_fused_relu2_sparse_gate | 1.439 ms (p95 3.516 ms) | 2.21x | 119.7 | 0.06475 J (estimated_tdp) | REL_L2_0.00e+00 | PASS |
+| `BENCH_L4_KS_3_FUSED_Q4_GEMV` | Layer_4_KernelSynth | kernelsynth_fused_q4_gemv | 1.728 ms (p95 2.220 ms) | 10.47x | 119.7 | 0.07775 J (estimated_tdp) | REL_L2_2.43e-07 | PASS |
+| `BENCH_L5_OZAKI_FP64_VIA_FP32` | Layer_5_Precision | ozaki_6slice_fp64_kappa_1e6 | 1.311 ms (p95 1.377 ms) | 1.00x | 119.7 | 0.05899 J (estimated_tdp) | REL_L2_7.39e-16 | PASS |
+| `BENCH_L5_VPMADDUBSW_BF16` | Layer_5_Precision | ozaki_int8_vpmaddubsw_bf16 | 1.336 ms (p95 1.470 ms) | 51.74x | 119.7 | 0.06012 J (estimated_tdp) | REL_L2_1.05e-02 | PASS |
+| `BENCH_L6_OVERBUDGET_192MB` | Layer_6_Orchestration | mmap_prefetch_192mb_under_64mb | 8.030 ms (p95 10.204 ms) | 0.96x | 64.0 | 0.36135 J (estimated_tdp) | EXACT_0_ABS_ERR | PASS |
 | `BENCH_PILLAR_A_ZEROBIT_85PCT` | Pillar_A_ZeroBit | zerobit_4096_85pct_sparse_vpsuhfb | 0.205 ms (p95 0.226 ms) | 10.06x | 4.0 | 0.00923 J (estimated_tdp) | EXACT_0_INT_ERR | PASS |
 | `BENCH_PILLAR_D_PTX_1_AXPY_F32` | Pillar_D_PTX_Lifter | ptx_lifted_AXPY_ELEMENTWISE_F32 | 0.609 ms (p95 0.670 ms) | 10.12x | 119.7 | 0.02740 J (estimated_tdp) | REL_L2_4.12e-08 | PASS |
 | `BENCH_PILLAR_D_PTX_2_GEMV_F32` | Pillar_D_PTX_Lifter | ptx_lifted_GEMV_REDUCTION_F32 | 0.631 ms (p95 0.694 ms) | 0.48x | 119.7 | 0.02840 J (estimated_tdp) | REL_L2_6.49e-07 | PASS |

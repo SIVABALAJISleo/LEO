@@ -1,16 +1,16 @@
 # Project LEO Future Software & Performance Stack — Measured Summary
 
 Host Probed Live: `13th Gen Intel(R) Core(TM) i5-13420H` (`8c/12t`, `15.7 GB` RAM, `Intel(R) UHD Graphics` `48 EUs` / `7106 MB` USM).
-Empirical STREAM Triad: `33.61 GB/s` | Empirical FP32 Peak: `171.45 GFLOP/s` | Empirical FP64 Peak: `94.08 GFLOP/s`.
+Empirical STREAM Triad: `32.99 GB/s` | Empirical FP32 Peak: `208.59 GFLOP/s` | Empirical FP64 Peak: `86.56 GFLOP/s`.
 
 ## Verified Benchmark Highlights (Every Claim Backed by Passing BENCH_* ID)
 
-- **Layer 2 Sparse CSR (`BENCH_L2_SPARSE_CSR`):** Achieved 5.68x speedup over dense FP32 BLAS on 2%-density GEMM (`REL_ERR_1.35e-07`).
-- **Layer 2 Low-Rank SVD (`BENCH_L2_LOWRANK_SVD`):** Achieved 11.01x speedup on rank-16 structured matrices (`REL_ERR_3.93e-07`).
-- **Layer 3 7.10B Local Fit (`BENCH_L3_7B_PACKED_FIT`):** Packed `7.21B` params into `0.543 GB` RAM (vs `13.44 GB` FP16) at `0.298 tok/s` with `0` dense materializations.
-- **Layer 4 KernelSynth Hot Operators:** Delivered 7.20x (`BENCH_L4_KS_1_FUSED_RMSNORM_QUANT_I8`), 8.60x (`BENCH_L4_KS_2_FUSED_RELU2_SPARSE_GATE`), and 8.79x (`BENCH_L4_KS_3_FUSED_Q4_GEMV`).
-- **Layer 5 Precision (`BENCH_L5_OZAKI_FP64_VIA_FP32`, `BENCH_L5_VPMADDUBSW_BF16`):** 6-slice Ozaki FP64-via-FP32 achieved max rel L2 `7.39e-16` across kappa in `{10, 1e3, 1e6}` (`native_cpu_fp64` selected on CPU); AVX2 VPMADDUBSW BF16 achieved 68.61x over software BF16.
-- **Layer 6 Over-Budget 192 MB (`BENCH_L6_OVERBUDGET_192MB`):** Spilled 3.0x over 64 MB cap with `0.0` error and `18.56%` interleaved p95 overhead.
+- **Layer 2 Sparse CSR (`BENCH_L2_SPARSE_CSR`):** Achieved 5.17x speedup over dense FP32 BLAS on 2%-density GEMM (`REL_ERR_1.35e-07`).
+- **Layer 2 Low-Rank SVD (`BENCH_L2_LOWRANK_SVD`):** Achieved 11.55x speedup on rank-16 structured matrices (`REL_ERR_3.93e-07`).
+- **Layer 3 7.10B Local Fit (`BENCH_L3_7B_PACKED_FIT`):** Packed `7.21B` params into `0.543 GB` RAM (vs `13.44 GB` FP16) at `0.267 tok/s` with `0` dense materializations.
+- **Layer 4 KernelSynth Hot Operators:** Delivered 3.62x (`BENCH_L4_KS_1_FUSED_RMSNORM_QUANT_I8`), 2.21x (`BENCH_L4_KS_2_FUSED_RELU2_SPARSE_GATE`), and 10.47x (`BENCH_L4_KS_3_FUSED_Q4_GEMV`).
+- **Layer 5 Precision (`BENCH_L5_OZAKI_FP64_VIA_FP32`, `BENCH_L5_VPMADDUBSW_BF16`):** 6-slice Ozaki FP64-via-FP32 achieved max rel L2 `7.39e-16` across kappa in `{10, 1e3, 1e6}` (`native_cpu_fp64` selected on CPU); AVX2 VPMADDUBSW BF16 achieved 51.74x over software BF16.
+- **Layer 6 Over-Budget 192 MB (`BENCH_L6_OVERBUDGET_192MB`):** Spilled 3.0x over 64 MB cap with `0.0` error and `4.29%` interleaved p95 overhead.
 - **Intel Quick Sync 4K Media (`BENCH_MEDIA_QSV_H264_4K`, `BENCH_MEDIA_QSV_HEVC_4K`):** Hardware `h264_qsv` (0.75x, `PSNR_42.23dB_SSIM_0.9960`) and `hevc_qsv` (1.68x, `PSNR_42.06dB_SSIM_0.9962`) verified vs software x264/x265.
 - **Zero-dGPU BVH Ray Tracing & Denoising (`BENCH_RENDER_EMBREE_DENOISED_4SPP`, `BENCH_RENDER_EMBREE_TEMPORAL_DELTA_4SPP`):** AVX2 SAH-BVH + A-Trous denoiser achieved 2.80x (`PSNR_34.59dB_SSIM_0.9273`), and temporal tile reuse hit 2.93x (`PSNR_33.11dB_SSIM_0.9131`) vs 64 spp path-traced reference.
 - **General PTX 8.4 SSA + Binary SPIR-V 1.0 Lifter (`BENCH_PILLAR_D_PTX_1_AXPY_F32`, `BENCH_PILLAR_D_PTX_2_GEMV_F32`, `BENCH_PILLAR_D_PTX_3_IEEE_PRECISION_CONTROL_F32`, `BENCH_PILLAR_D_PTX_4_OZAKI_AXPY_F64`, `BENCH_PILLAR_D_PTX_5_REDUCE_SUM_F32`, `BENCH_PILLAR_D_PTX_6_RELU2_GATE_F32`, `BENCH_PILLAR_D_PTX_7_STENCIL2D_F32`, `BENCH_PILLAR_D_PTX_8_STENCIL_F32`, `BENCH_PILLAR_D_PTX_9_TILED_GEMM_F32`):** Lowered `9` PTX kernels to AVX2+OMP, OpenCL C 1.2 (including Ozaki `df64` + IEEE `.rz`/`.ftz`/`NoContraction`), and binary SPIR-V 1.0.
