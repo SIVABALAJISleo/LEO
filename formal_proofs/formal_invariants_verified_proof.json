@@ -63,6 +63,12 @@
       ],
       "product_M": 3368562317,
       "passed": true
+    },
+    {
+      "invariant": "Anytime_Interval_Sound_Pruning_Preserves_Exact_Winner",
+      "method": "z3_smt_unsat",
+      "z3_unsat_verified": true,
+      "passed": true
     }
   ],
   "all_verified": true

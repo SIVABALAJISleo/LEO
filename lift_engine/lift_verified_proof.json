@@ -1,0 +1,30 @@
+{
+  "module": "lift_engine",
+  "benchmarks": {
+    "BENCH_LIFT_DELTA_DIGEST": {
+      "mode": "INCREMENTAL",
+      "full_hash_ms": 0.5603,
+      "delta_hash_ms": 0.0242,
+      "merkle_root_prefix": "42e8d7db58a00305",
+      "passed": true
+    },
+    "BENCH_LIFT_ZERO_MAT_STREAM": {
+      "materialized_ms": 3.504,
+      "fused_ms": 0.2054,
+      "rel_err": 3.1146350146367775e-08,
+      "passed": true
+    },
+    "BENCH_LIFT_ANYTIME_INTERVAL": {
+      "anytime_ms": 1.4399,
+      "pruned_pct": 99.98,
+      "exact_winner_match": true,
+      "passed": true
+    }
+  },
+  "self_falsification": {
+    "case_a_incompressible_floor": "INCOMPRESSIBLE_FLOOR",
+    "case_b_prematerialized_floor_gb_s": 33.2,
+    "case_c_overlapping_pruned_pct": 0.0
+  },
+  "passed": true
+}
