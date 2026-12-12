@@ -20,7 +20,7 @@
     "zod": "^4.6.7",
     "crossws": "^0.4.16",
     "seroval-plugins": "^1.7.6",
-    "minimatch": "^11.0.3"
+    "minimatch": "^11.0.10"
   },
   "scripts": {
     "dev": "vite dev",
