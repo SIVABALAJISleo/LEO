@@ -172,7 +172,10 @@ class NativeRuntimeBridge:
     def _probe_openvino(self) -> Tuple[bool, Any, bool]:
         """Probe for OpenVINO runtime and physical Intel UHD Graphics device."""
         try:
-            import openvino.runtime as ov
+            try:
+                import openvino as ov
+            except ImportError:
+                import openvino.runtime as ov
             core = ov.Core()
             devices = core.available_devices
             gpu_found = any("GPU" in d for d in devices)
@@ -305,8 +308,10 @@ class NativeRuntimeBridge:
             if self._openvino_available and target_device == "GPU":
                 try:
                     # Construct OpenVINO computation graph for physical execution on Intel UHD
-                    from openvino.runtime import opset8 as ops
-                    from openvino.runtime import Model
+                    try:
+                        from openvino import opset8 as ops, Model
+                    except ImportError:
+                        from openvino.runtime import opset8 as ops, Model
 
                     in_param = ops.parameter(x.shape, dtype=np.float32, name="in_x")
                     fft_op = ops.fft(in_param, axes=np.array([-2, -1], dtype=np.int64))
@@ -329,8 +334,10 @@ class NativeRuntimeBridge:
             W = np.ascontiguousarray(aux_tensor if aux_tensor is not None else np.eye(x.shape[-1], dtype=np.float32))
             if self._openvino_available and target_device == "GPU":
                 try:
-                    from openvino.runtime import opset8 as ops
-                    from openvino.runtime import Model
+                    try:
+                        from openvino import opset8 as ops, Model
+                    except ImportError:
+                        from openvino.runtime import opset8 as ops, Model
 
                     p_x = ops.parameter(x.shape, dtype=np.float32, name="x")
                     c_w = ops.constant(W, dtype=np.float32)
@@ -452,9 +459,10 @@ class NativeRuntimeBridge:
             return out_c
 
         # Defensive fallback if library is not yet compiled
+        packed_flat = packed_c.reshape(-1)
         bytes_per_row = (K + 3) // 4
         for m in range(M):
-            r_bytes = packed_c[m * bytes_per_row : (m + 1) * bytes_per_row]
+            r_bytes = packed_flat[m * bytes_per_row : (m + 1) * bytes_per_row]
             w0 = (r_bytes & 0x03).astype(np.int8) - 1
             w1 = ((r_bytes >> 2) & 0x03).astype(np.int8) - 1
             w2 = ((r_bytes >> 4) & 0x03).astype(np.int8) - 1

@@ -1,0 +1,71 @@
+{
+  "timestamp": 1797398640.4523468,
+  "rss_start_mb": 40.28515625,
+  "pillar1_reversible_and_skipping": {
+    "integer_invertible_bit_exact": true,
+    "integer_saved_bytes": 917504,
+    "fp32_strategy": "INVERTIBLE_REMATERIALIZE",
+    "fp32_saved_bytes": 31457280,
+    "fp32_reconstruction_mae": 2.258026581472908e-06,
+    "fp32_reconstruction_rmse": 2.8549171288578947e-06,
+    "symbolic_const_path": "CONSTANT_COLLAPSE",
+    "symbolic_const_dense_ms": 1.7661,
+    "symbolic_const_upgraded_ms": 7.3603,
+    "symbolic_const_mae": 2.125430546584539e-05,
+    "sparse_tiles_active": 1,
+    "sparse_tiles_total": 16,
+    "sparse_dense_ms": 0.2449,
+    "sparse_upgraded_ms": 0.1804,
+    "sparse_mae": 6.007030606269836e-08
+  },
+  "pillar2_bandwidth_collapse": {
+    "native_avx2_loaded": true,
+    "pcore_workers": 8,
+    "blas_fp32_gemv_ms": 0.626845,
+    "ternary_vpshufb_gemv_ms": 0.3768725,
+    "ternary_ops_per_sec": 2653.4172697663003,
+    "ternary_dram_bytes": 1056768,
+    "fp32_dram_bytes": 16777216,
+    "ternary_mae": 0.33741939067840576,
+    "ternary_rmse": 0.42052263021469116,
+    "int4_vpshufb_gemv_ms": 0.22688000000000003,
+    "int4_ops_per_sec": 4407.616361071931,
+    "int4_dram_bytes": 2105344,
+    "int4_mae": 5.282843589782715,
+    "int4_rmse": 6.673605918884277,
+    "delta_smooth_mode": "GOLOMB_RICE_DELTA",
+    "delta_smooth_bytes": 2300,
+    "delta_raw_bytes": 16384,
+    "delta_smooth_bit_exact": true,
+    "delta_noise_mode": "RAW_PASSTHROUGH",
+    "delta_noise_bit_exact": true
+  },
+  "pillar3_dag_and_heterogeneous": {
+    "dag_init_ms": 9.4513,
+    "dag_delta_ms": 0.8336,
+    "dag_reused_nodes": [
+      "branch_b"
+    ],
+    "dag_sparse_delta_nodes": [
+      "branch_a"
+    ],
+    "dag_mae": 8.838469511829317e-08,
+    "spsc_items": 16,
+    "spsc_pipelined_ms": 28.1523,
+    "heterogeneous_device_path": "HYBRID_PCORE_IGPU",
+    "heterogeneous_igpu_zero_copy": true,
+    "heterogeneous_gflops": 5.499723534027606,
+    "heterogeneous_max_abs_err": 9.1552734375e-05,
+    "thermal_stress_seconds": 5.0,
+    "thermal_summary": {
+      "steps": 1262,
+      "throttled_steps": 175,
+      "initial_latency_ms": 3.49687,
+      "final_latency_ms": 4.377409999999999,
+      "latency_drift_factor": 1.2518080454806726,
+      "min_freq_mhz": 2100.0,
+      "peak_rss_mb": 101.58203125
+    }
+  },
+  "rss_end_mb": 95.2265625
+}
