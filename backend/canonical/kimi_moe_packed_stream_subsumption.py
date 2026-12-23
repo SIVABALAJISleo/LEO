@@ -88,6 +88,12 @@ class MXFP4PackedExpertBank:
         max_l = np.max(sorted_logits, axis=-1, keepdims=True)
         exp_l = np.exp(sorted_logits - max_l)
         gates = exp_l / np.sum(exp_l, axis=-1, keepdims=True)
+        return top_indices, gates
+
+    @staticmethod
+    def should_defer_cross_layer(contract_mode: str, drift_pct: float) -> bool:
+        """KTransformers-style cross-layer expert deferral gate: forbidden in EXACT mode or >=0.5% drift."""
+        return contract_mode.upper() != "EXACT" and drift_pct < 0.5
         return top_indices, gates.astype(np.float32)
 
     def _fetch_expert_packed(self, expert_id: int, use_lru_stream: bool) -> Tuple[np.ndarray, np.ndarray]:

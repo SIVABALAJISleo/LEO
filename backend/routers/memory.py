@@ -2,18 +2,22 @@
 backend/routers/memory.py
 Provides the /api/v1/memory endpoints expected by the frontend.
 """
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 from typing import Optional
+from backend.security.rbac import PermissionChecker
 
 router = APIRouter(prefix="/api/v1/memory", tags=["Memory (Frontend-Compat)"])
 
 class MemoryPostRequest(BaseModel):
-    content: str = Field(..., min_length=1)
-    type: str = Field("semantic")
+    content: str = Field(..., min_length=1, max_length=100_000)
+    type: str = Field("semantic", max_length=32)
 
 @router.get("")
-async def get_memory(type: Optional[str] = Query("semantic")):
+async def get_memory(
+    type: Optional[str] = Query("semantic"),
+    token: dict = Depends(PermissionChecker("orchestrate")),
+):
     from backend.core.db_utils import get_concurrent_db_connection
     from backend.core.memory_system import MEMORY_DB_PATH
     
@@ -38,7 +42,10 @@ async def get_memory(type: Optional[str] = Query("semantic")):
     return results
 
 @router.post("")
-async def post_memory(req: MemoryPostRequest):
+async def post_memory(
+    req: MemoryPostRequest,
+    token: dict = Depends(PermissionChecker("orchestrate")),
+):
     from backend.core.memory_system import global_memory_system
     memory_id, was_new = global_memory_system.store(
         content=req.content,

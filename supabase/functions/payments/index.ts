@@ -1,18 +1,20 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { buildCorsHeaders } from "../_shared/cors.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+const VALID_PROVIDERS = ["stripe", "razorpay"] as const;
+const VALID_PLANS = ["pro", "heavy", "enterprise"] as const;
+const VALID_CYCLES = ["monthly", "yearly"] as const;
+
+// Authoritative server-side pricing table (never trust client-supplied amounts)
+const PLAN_PRICES_INR: Record<(typeof VALID_PLANS)[number], Record<(typeof VALID_CYCLES)[number], number>> = {
+  pro: { monthly: 99900, yearly: 999000 },
+  heavy: { monthly: 299900, yearly: 2999000 },
+  enterprise: { monthly: 999900, yearly: 9999000 },
 };
 
-// Validation constants
-const MAX_AMOUNT = 10000000; // 10 million max
-const VALID_PROVIDERS = ["stripe", "razorpay"];
-const VALID_PLANS = ["free", "pro", "heavy", "enterprise"];
-const VALID_CYCLES = ["monthly", "yearly"];
-
 serve(async (req) => {
+  const corsHeaders = buildCorsHeaders(req);
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -24,14 +26,14 @@ serve(async (req) => {
     );
 
     const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const token = authHeader.replace("Bearer ", "");
+    const token = authHeader.slice(7).trim();
     const {
       data: { user },
       error: authError,
@@ -47,12 +49,11 @@ serve(async (req) => {
     const url = new URL(req.url);
     const path = url.pathname.split("/").pop();
 
-    // POST /payments/create-checkout
+    // POST /payments/create-checkout — price computed strictly server-side
     if (req.method === "POST" && path === "create-checkout") {
       const body = await req.json();
-      const { provider, plan, billing_cycle, amount } = body;
+      const { provider, plan, billing_cycle } = body;
 
-      // Validate inputs
       if (!VALID_PROVIDERS.includes(provider)) {
         return new Response(JSON.stringify({ error: "Invalid provider" }), {
           status: 400,
@@ -71,14 +72,12 @@ serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      if (typeof amount !== "number" || amount <= 0 || amount > MAX_AMOUNT) {
-        return new Response(JSON.stringify({ error: "Invalid amount" }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
 
-      // Create pending payment record
+      const authoritativeAmount =
+        PLAN_PRICES_INR[plan as (typeof VALID_PLANS)[number]][
+          billing_cycle as (typeof VALID_CYCLES)[number]
+        ];
+
       const { data: payment, error: paymentError } = await supabaseClient
         .from("payments")
         .insert({
@@ -86,7 +85,7 @@ serve(async (req) => {
           provider,
           plan,
           billing_cycle,
-          amount,
+          amount: authoritativeAmount,
           currency: "INR",
           status: "pending",
         })
@@ -101,26 +100,23 @@ serve(async (req) => {
         });
       }
 
-      // Return checkout session info (provider integration would go here)
       return new Response(
         JSON.stringify({
           payment_id: payment.id,
           checkout_url: `/billing/checkout/${payment.id}`,
           provider,
-          amount,
+          amount: authoritativeAmount,
           currency: "INR",
         }),
-        {
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        },
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 
-    // GET /payments/history
+    // GET /payments/history — strictly scoped to authenticated user (no IDOR)
     if (req.method === "GET" && path === "history") {
       const { data: payments, error } = await supabaseClient
         .from("payments")
-        .select("*")
+        .select("id, provider, plan, billing_cycle, amount, currency, status, created_at, webhook_received_at")
         .eq("user_id", user.id)
         .order("created_at", { ascending: false });
 
@@ -136,10 +132,10 @@ serve(async (req) => {
       });
     }
 
-    // POST /payments/verify
+    // POST /payments/verify — READ-ONLY status check; only signed provider webhooks may mark succeeded
     if (req.method === "POST" && path === "verify") {
       const body = await req.json();
-      const { payment_id, transaction_id } = body;
+      const { payment_id } = body;
 
       if (!payment_id || typeof payment_id !== "string") {
         return new Response(JSON.stringify({ error: "Invalid payment_id" }), {
@@ -148,17 +144,11 @@ serve(async (req) => {
         });
       }
 
-      // Update payment status
       const { data: payment, error } = await supabaseClient
         .from("payments")
-        .update({
-          status: "succeeded",
-          transaction_id,
-          webhook_received_at: new Date().toISOString(),
-        })
+        .select("id, plan, status, provider, webhook_received_at")
         .eq("id", payment_id)
         .eq("user_id", user.id)
-        .select()
         .single();
 
       if (error || !payment) {
@@ -168,18 +158,18 @@ serve(async (req) => {
         });
       }
 
-      // Update subscription
-      await supabaseClient.from("billing_subscriptions").upsert(
-        {
-          user_id: user.id,
-          plan: payment.plan,
-          status: "active",
-          renewed_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id" },
-      );
+      if (payment.status !== "succeeded" || !payment.webhook_received_at) {
+        return new Response(
+          JSON.stringify({
+            verified: false,
+            status: payment.status,
+            message: "Awaiting signed provider webhook confirmation.",
+          }),
+          { status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
 
-      return new Response(JSON.stringify({ success: true, payment }), {
+      return new Response(JSON.stringify({ verified: true, payment }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

@@ -20,7 +20,10 @@
     "zod": "^4.6.7",
     "crossws": "^0.4.16",
     "seroval-plugins": "^1.7.6",
-    "minimatch": "^11.0.3"
+    "minimatch": "^11.0.3",
+    "es-toolkit": "^1.53.1",
+    "vite": "^8.3.7",
+    "parse5": "^8.1.1"
   },
   "scripts": {
     "dev": "vite dev",
@@ -118,7 +121,7 @@
     "prettier": "^3.9.6",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.67.0",
-    "vite": "^8.3.5",
+    "vite": "^8.3.7",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.12"
   }

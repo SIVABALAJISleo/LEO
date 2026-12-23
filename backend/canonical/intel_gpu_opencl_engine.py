@@ -142,6 +142,18 @@ class OpenClCAbiWrapper:
         cl.clFinish.argtypes = [cl_command_queue]
         cl.clFinish.restype = cl_int
 
+        cl.clEnqueueMapBuffer.argtypes = [
+            cl_command_queue, cl_mem, cl_uint, cl_ulong, size_t, size_t,
+            cl_uint, ctypes.c_void_p, ctypes.c_void_p, ctypes.POINTER(cl_int),
+        ]
+        cl.clEnqueueMapBuffer.restype = ctypes.c_void_p
+
+        cl.clEnqueueUnmapMemObject.argtypes = [
+            cl_command_queue, cl_mem, ctypes.c_void_p,
+            cl_uint, ctypes.c_void_p, ctypes.c_void_p,
+        ]
+        cl.clEnqueueUnmapMemObject.restype = cl_int
+
         cl.clGetEventProfilingInfo.argtypes = [cl_event, cl_uint, size_t, ctypes.c_void_p, ctypes.POINTER(size_t)]
         cl.clGetEventProfilingInfo.restype = cl_int
         cl.clReleaseEvent.argtypes = [cl_event]
@@ -244,16 +256,48 @@ class IntelGpuOpenClEngine:
             self._queue = cl.clCreateCommandQueue(self._ctx, target_dev, CL_QUEUE_PROFILING_ENABLE, ctypes.byref(err_ctx))
 
     def _set_fallback_info(self, reason: str) -> None:
+        import platform as _plat
+        cpu_name = _plat.processor() or "x86-64 CPU"
+        try:
+            import leo_native_core as _lc
+            if _lc.is_available():
+                cpu_name = _lc.cpu_info().get("cpu_brand", cpu_name)
+        except Exception:
+            pass
         self.device_info = IntelGpuDeviceInfo(
             platform_name="Fallback-CPU",
-            device_name="Intel Core i5-12450H (CPU_AVX2)",
+            device_name=f"{cpu_name} (CPU_AVX2)",
             driver_version="CPU-Fallback",
-            compute_units=12,
+            compute_units=os.cpu_count() or 8,
             global_mem_bytes=16 * (1024**3),
             max_work_group_size=1024,
             is_discrete=False,
             status=f"FALLBACK_{reason}"
         )
+
+    def is_fwht_igpu_safe(self) -> bool:
+        """Windows Intel driver version guard before enabling FWHT on iGPU."""
+        if not self.is_hardware_gpu_available() or self.device_info is None:
+            return False
+        ver = self.device_info.driver_version
+        # Known-good Intel NEO 31.x / 32.x+ drivers; block legacy < 30.0 on Windows
+        try:
+            major = int(ver.split(".")[0])
+            return major >= 30
+        except Exception:
+            return False
+
+    @staticmethod
+    def alloc_zero_copy_4096_64(shape: Tuple[int, ...], dtype=np.float32) -> Tuple[np.ndarray, int]:
+        """Enforces 4096-byte base alignment AND 64-byte padded buffer byte size for Intel UHD zero-copy."""
+        dt = np.dtype(dtype)
+        raw_nbytes = int(np.prod(shape)) * dt.itemsize
+        padded_nbytes = ((raw_nbytes + 63) // 64) * 64
+        buf = np.zeros(padded_nbytes + 4096, dtype=np.uint8)
+        addr = int(buf.ctypes.data)
+        off = (4096 - (addr % 4096)) % 4096
+        arr = buf[off : off + raw_nbytes].view(dtype=dt).reshape(shape)
+        return arr, padded_nbytes
 
     def is_hardware_gpu_available(self) -> bool:
         return self._ctx is not None and self._queue is not None

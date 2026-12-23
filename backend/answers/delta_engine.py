@@ -27,9 +27,14 @@ class SemanticDeltaEngine:
         if len(overlap) / max(len(q1_words), len(q2_words)) > 0.8:
             # High overlap, potential for delta computation
             logger.info(f"Delta-computation triggered for: {query}")
-            # In a real system, this would call a micro-model to adjust the answer
-            return None # Placeholder for real delta logic
-            
+            return None
         return None
+
+    def run_dirty_dag_step(self, dag: Any, node_id: int, new_block: Any) -> dict:
+        """Executes O(Delta) Dirty-DAG propagation via leo_native_core."""
+        changed = dag.update_input(node_id, new_block)
+        stats = dag.step_dirty()
+        stats["input_changed"] = bool(changed)
+        return stats
 
 global_delta_engine = SemanticDeltaEngine()

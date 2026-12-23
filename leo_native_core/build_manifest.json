@@ -1,0 +1,14 @@
+{
+  "status": "BUILT",
+  "backend": "rustc_no_std_rust_lld",
+  "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "linker": "C:\\Users\\sivab\\.rustup\\toolchains\\stable-x86_64-pc-windows-msvc\\lib\\rustlib\\x86_64-pc-windows-msvc\\bin\\rust-lld.exe",
+  "binary": "C:\\Users\\sivab\\OneDrive\\Documents\\HYPER\\leo_native_core\\leo_native_core.dll",
+  "size_bytes": 70656,
+  "disassembly": {
+    "vpshufb_present": true,
+    "popcnt_present": true,
+    "vpdpbusd_present": true,
+    "avx512_absent": true
+  }
+}

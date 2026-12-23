@@ -1,12 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.7";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-admin-secret",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-};
+import { buildCorsHeaders, timingSafeEqual } from "../_shared/cors.ts";
 
 // Admin secret - REQUIRED, no fallback
 const ADMIN_SECRET = Deno.env.get("ADMIN_SECRET");
@@ -45,6 +39,7 @@ function validatePositiveInt(value: string | null, defaultVal: number, max: numb
 }
 
 serve(async (req: Request) => {
+  const corsHeaders = buildCorsHeaders(req, "x-admin-secret", "GET, POST, OPTIONS");
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -54,36 +49,45 @@ serve(async (req: Request) => {
     const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    // Verify admin secret header (only if ADMIN_SECRET is configured)
-    const adminSecret = req.headers.get("x-admin-secret");
-    const secretValid = ADMIN_SECRET && adminSecret === ADMIN_SECRET;
+    const url = new URL(req.url);
+    const action = url.pathname.split("/").pop() || "unknown";
+
+    // Constant-time admin secret verification (only if ADMIN_SECRET is configured)
+    const adminSecret = req.headers.get("x-admin-secret") || "";
+    const secretValid = Boolean(ADMIN_SECRET && adminSecret && timingSafeEqual(adminSecret, ADMIN_SECRET));
+    let actorId: string | null = secretValid ? null : null;
 
     if (!secretValid) {
-      // Fallback to authenticated admin user check
       const authHeader = req.headers.get("Authorization");
-      if (!authHeader) {
-        console.log("Admin access denied: No authorization provided");
+      if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        await supabase.from("security_audit_log").insert({
+          event_type: "admin_access_denied",
+          actor_id: null,
+          resource_type: "admin_api",
+          resource_id: action,
+          action: `admin_${action}`,
+          outcome: "denied",
+          metadata: { reason: "missing_authorization" },
+        });
         return new Response(JSON.stringify({ error: "Unauthorized" }), {
           status: 401,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
-      const token = authHeader.replace("Bearer ", "");
+      const token = authHeader.slice(7).trim();
       const {
         data: { user },
         error: authError,
       } = await supabase.auth.getUser(token);
 
       if (authError || !user) {
-        console.log("Admin access denied: Invalid token");
         return new Response(JSON.stringify({ error: "Invalid token" }), {
           status: 401,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
-      // Check if user has admin role
       const { data: roles } = await supabase
         .from("user_roles")
         .select("role")
@@ -91,16 +95,33 @@ serve(async (req: Request) => {
         .eq("role", "admin");
 
       if (!roles || roles.length === 0) {
-        console.log(`Admin access denied: User ${user.id} lacks admin role`);
+        await supabase.from("security_audit_log").insert({
+          event_type: "admin_access_denied",
+          actor_id: user.id,
+          resource_type: "admin_api",
+          resource_id: action,
+          action: `admin_${action}`,
+          outcome: "denied",
+          metadata: { reason: "missing_admin_role" },
+        });
         return new Response(JSON.stringify({ error: "Admin access required" }), {
           status: 403,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+      actorId = user.id;
     }
 
-    const url = new URL(req.url);
-    const action = url.pathname.split("/").pop();
+    // Log every authorized admin action
+    await supabase.from("security_audit_log").insert({
+      event_type: "admin_action",
+      actor_id: actorId,
+      resource_type: "admin_api",
+      resource_id: action,
+      action: `${req.method}_admin_${action}`,
+      outcome: "success",
+      metadata: { auth_mode: secretValid ? "admin_secret" : "admin_jwt" },
+    });
 
     // GET /admin/summary - Get system summary
     if (req.method === "GET" && action === "summary") {

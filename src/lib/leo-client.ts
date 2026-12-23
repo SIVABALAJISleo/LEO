@@ -8,11 +8,20 @@ const DEFAULT_BASE = "http://localhost:8005";
 export type ApiBaseSource = "settings" | "env" | "default";
 
 export function getApiBase(): string {
+  let candidate = (import.meta.env.VITE_LEO_API_BASE_URL as string | undefined) ?? DEFAULT_BASE;
   if (typeof window !== "undefined") {
     const stored = window.localStorage.getItem("leo.api_base");
-    if (stored) return stored;
+    if (stored) candidate = stored;
+    // Prevent accidental http:// downgrade for non-localhost backends on HTTPS deployments
+    if (
+      window.location.protocol === "https:" &&
+      candidate.startsWith("http://") &&
+      !/^http:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(candidate)
+    ) {
+      candidate = "https://" + candidate.slice("http://".length);
+    }
   }
-  return (import.meta.env.VITE_LEO_API_BASE_URL as string | undefined) ?? DEFAULT_BASE;
+  return candidate;
 }
 
 export function getApiBaseSource(): ApiBaseSource {
@@ -42,8 +51,6 @@ export function resetApiBase() {
   window.localStorage.removeItem("leo.api_base");
   window.dispatchEvent(new CustomEvent("leo:api-base-changed", { detail: getApiBase() }));
 }
-
-const DEFAULT_ADMIN_TOKEN = "admin-auto-session";
 
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;

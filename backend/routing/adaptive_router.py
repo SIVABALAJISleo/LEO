@@ -1,8 +1,36 @@
+import ast
 import logging
+import operator
 import re
-from typing import Dict, Any, Tuple
+from typing import Dict, Tuple
 
 logger = logging.getLogger(__name__)
+
+_ALLOWED_BIN_OPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+}
+_ALLOWED_UNARY_OPS = {
+    ast.UAdd: operator.pos,
+    ast.USub: operator.neg,
+}
+
+
+def _safe_eval_node(node: ast.AST) -> float:
+    if isinstance(node, ast.Expression):
+        return _safe_eval_node(node.body)
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+        return float(node.value)
+    if isinstance(node, ast.BinOp) and type(node.op) in _ALLOWED_BIN_OPS:
+        left = _safe_eval_node(node.left)
+        right = _safe_eval_node(node.right)
+        return _ALLOWED_BIN_OPS[type(node.op)](left, right)
+    if isinstance(node, ast.UnaryOp) and type(node.op) in _ALLOWED_UNARY_OPS:
+        return _ALLOWED_UNARY_OPS[type(node.op)](_safe_eval_node(node.operand))
+    raise ValueError("Disallowed expression node")
+
 
 class AdaptiveModelRouter:
     """
@@ -14,19 +42,17 @@ class AdaptiveModelRouter:
         self.rules: Dict[str, str] = {
             "hello": "Hello! I am LEO AI V∞ Research Edition. How can I assist you?",
             "who are you": "I am LEO, a highly optimized artificial intelligence.",
-            "what is your version": "V∞ Intelligence Resonance Architecture (IRA)."
+            "what is your version": "V∞ Intelligence Resonance Architecture (IRA).",
         }
-        
+
     def _check_calculator(self, query: str) -> Tuple[bool, str]:
-        """Detects if a query is purely mathematical and can be solved by eval() safely."""
-        # Simple math regex: numbers, operators, parens, spaces
-        if re.match(r'^[\d\+\-\*\/\(\)\.\s]+$', query) and any(char.isdigit() for char in query):
+        """Detects if a query is purely arithmetic and evaluates it via a strict AST walker (no eval)."""
+        if len(query) <= 128 and re.match(r"^[\d\+\-\*\/\(\)\.\s]+$", query) and any(char.isdigit() for char in query):
             try:
-                # In production, use a safe evaluator (like `ast.literal_eval` or custom parsing)
-                # For this prototype, we use a controlled eval block inside a try-catch.
-                # Safe sandbox implementation applies here.
-                safe_dict = {"__builtins__": None}
-                result = eval(query, safe_dict, safe_dict)  # nosec B307
+                tree = ast.parse(query, mode="eval")
+                result = _safe_eval_node(tree)
+                if float(result).is_integer():
+                    return True, str(int(result))
                 return True, str(result)
             except Exception:
                 pass
@@ -35,10 +61,8 @@ class AdaptiveModelRouter:
     def _check_rules(self, query: str) -> Tuple[bool, str]:
         """Checks if a query matches a hardcoded, zero-compute heuristic rule."""
         q = query.lower().strip()
-        # Exact match
         if q in self.rules:
             return True, self.rules[q]
-        # Substring match
         for key, val in self.rules.items():
             if key in q and len(q) < 50:
                 return True, val
@@ -49,29 +73,24 @@ class AdaptiveModelRouter:
         Determines the optimal execution path for the given prompt.
         Returns the routing destination string (e.g., 'RULE_ENGINE', 'CALCULATOR', 'LARGE_MODEL').
         """
-        # 1. Rule Engine (Zero Inference)
         is_rule, _ = self._check_rules(query)
         if is_rule:
             logger.info("Routing query to RULE_ENGINE (Zero-Compute).")
             return "RULE_ENGINE"
-            
-        # 2. Calculator (Zero Inference)
+
         is_math, _ = self._check_calculator(query)
         if is_math:
             logger.info("Routing query to CALCULATOR (Zero-Compute).")
             return "CALCULATOR"
-            
-        # 3. Simple Search / Retrieval (Low Compute)
+
         search_keywords = ["search", "find", "where", "lookup", "definition"]
         if any(w in query.lower() for w in search_keywords) and len(query.split()) < 15:
             logger.info("Routing query to RETRIEVAL_ENGINE (Low-Compute).")
             return "RETRIEVAL_ENGINE"
-            
-        # 4. Tiny Model (e.g. 100M parameter BERT for classification/short answers)
+
         if len(query.split()) < 20:
             logger.info("Routing query to TINY_MODEL (Medium-Compute).")
             return "TINY_MODEL"
-            
-        # 5. Large Model (Full Transformer - Avoid unless necessary)
+
         logger.info("Routing query to LARGE_MODEL (High-Compute - Unavoidable).")
         return "LARGE_MODEL"

@@ -13,10 +13,12 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as BenchmarksRouteImport } from './routes/benchmarks'
+import { Route as DeploymentRegionsRouteImport } from './routes/deployment-regions'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as FeaturesRouteImport } from './routes/features'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PlatformRouteImport } from './routes/platform'
+import { Route as ServicesRouteImport } from './routes/services'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated.app'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated.app.index'
@@ -50,6 +52,11 @@ const BenchmarksRoute = BenchmarksRouteImport.update({
   path: '/benchmarks',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DeploymentRegionsRoute = DeploymentRegionsRouteImport.update({
+  id: '/deployment-regions',
+  path: '/deployment-regions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DocsRoute = DocsRouteImport.update({
   id: '/docs',
   path: '/docs',
@@ -68,6 +75,11 @@ const LoginRoute = LoginRouteImport.update({
 const PlatformRoute = PlatformRouteImport.update({
   id: '/platform',
   path: '/platform',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ServicesRoute = ServicesRouteImport.update({
+  id: '/services',
+  path: '/services',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignupRoute = SignupRouteImport.update({
@@ -146,10 +158,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/benchmarks': typeof BenchmarksRoute
+  '/deployment-regions': typeof DeploymentRegionsRoute
   '/docs': typeof DocsRoute
   '/features': typeof FeaturesRoute
   '/login': typeof LoginRoute
   '/platform': typeof PlatformRoute
+  '/services': typeof ServicesRoute
   '/signup': typeof SignupRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
   '/app/benchmarks': typeof AuthenticatedAppBenchmarksRoute
@@ -168,10 +182,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/benchmarks': typeof BenchmarksRoute
+  '/deployment-regions': typeof DeploymentRegionsRoute
   '/docs': typeof DocsRoute
   '/features': typeof FeaturesRoute
   '/login': typeof LoginRoute
   '/platform': typeof PlatformRoute
+  '/services': typeof ServicesRoute
   '/signup': typeof SignupRoute
   '/app/benchmarks': typeof AuthenticatedAppBenchmarksRoute
   '/app/chat': typeof AuthenticatedAppChatRoute
@@ -191,10 +207,12 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/about': typeof AboutRoute
   '/benchmarks': typeof BenchmarksRoute
+  '/deployment-regions': typeof DeploymentRegionsRoute
   '/docs': typeof DocsRoute
   '/features': typeof FeaturesRoute
   '/login': typeof LoginRoute
   '/platform': typeof PlatformRoute
+  '/services': typeof ServicesRoute
   '/signup': typeof SignupRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
   '/_authenticated/app/benchmarks': typeof AuthenticatedAppBenchmarksRoute
@@ -215,10 +233,12 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/benchmarks'
+    | '/deployment-regions'
     | '/docs'
     | '/features'
     | '/login'
     | '/platform'
+    | '/services'
     | '/signup'
     | '/app'
     | '/app/benchmarks'
@@ -237,10 +257,12 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/benchmarks'
+    | '/deployment-regions'
     | '/docs'
     | '/features'
     | '/login'
     | '/platform'
+    | '/services'
     | '/signup'
     | '/app/benchmarks'
     | '/app/chat'
@@ -259,10 +281,12 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/about'
     | '/benchmarks'
+    | '/deployment-regions'
     | '/docs'
     | '/features'
     | '/login'
     | '/platform'
+    | '/services'
     | '/signup'
     | '/_authenticated/app'
     | '/_authenticated/app/benchmarks'
@@ -283,10 +307,12 @@ export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   AboutRoute: typeof AboutRoute
   BenchmarksRoute: typeof BenchmarksRoute
+  DeploymentRegionsRoute: typeof DeploymentRegionsRoute
   DocsRoute: typeof DocsRoute
   FeaturesRoute: typeof FeaturesRoute
   LoginRoute: typeof LoginRoute
   PlatformRoute: typeof PlatformRoute
+  ServicesRoute: typeof ServicesRoute
   SignupRoute: typeof SignupRoute
   ApiV1LeoMetricsRoute: typeof ApiV1LeoMetricsRouteWithChildren
 }
@@ -321,6 +347,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BenchmarksRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/deployment-regions': {
+      id: '/deployment-regions'
+      path: '/deployment-regions'
+      fullPath: '/deployment-regions'
+      preLoaderRoute: typeof DeploymentRegionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/docs': {
       id: '/docs'
       path: '/docs'
@@ -347,6 +380,13 @@ declare module '@tanstack/react-router' {
       path: '/platform'
       fullPath: '/platform'
       preLoaderRoute: typeof PlatformRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/services': {
+      id: '/services'
+      path: '/services'
+      fullPath: '/services'
+      preLoaderRoute: typeof ServicesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/signup': {
@@ -499,10 +539,12 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   AboutRoute: AboutRoute,
   BenchmarksRoute: BenchmarksRoute,
+  DeploymentRegionsRoute: DeploymentRegionsRoute,
   DocsRoute: DocsRoute,
   FeaturesRoute: FeaturesRoute,
   LoginRoute: LoginRoute,
   PlatformRoute: PlatformRoute,
+  ServicesRoute: ServicesRoute,
   SignupRoute: SignupRoute,
   ApiV1LeoMetricsRoute: ApiV1LeoMetricsRouteWithChildren,
 }

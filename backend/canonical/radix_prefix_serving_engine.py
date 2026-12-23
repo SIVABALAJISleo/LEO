@@ -2,7 +2,7 @@
 backend/canonical/radix_prefix_serving_engine.py
 ==============================================================================
 Project LEO / HYPER-Omega: Multi-User Serving Radix Prefix State Engine
-Target Hardware: Intel Core i5-12450H + 16 GB System RAM
+Target Hardware: Live-probed Intel Core CPU + 16 GB System RAM
 
 Implements Subsystem 2:
   1. O(L) Radix Tree (Compressed Trie) over token sequences
@@ -19,6 +19,34 @@ import json
 import hashlib
 from typing import Dict, Any, List, Tuple, Optional
 import numpy as np
+
+
+class LookaheadSparseKVIndexer:
+    """
+    Periodic Lookahead Sparse Memory Indexer (tau = 64):
+    Keeps a hot recent exact sliding window resident and fires a native
+    AVX2 FMA lookahead chunk selector once every tau=64 steps (or on
+    attention entropy spikes) to pull only top ~13.5% historical KV chunks.
+    """
+
+    def __init__(self, tau: int = 64, select_ratio: float = 0.135, entropy_spike_thresh: float = 0.90):
+        self.tau = int(tau)
+        self.select_ratio = float(select_ratio)
+        self.entropy_spike_thresh = float(entropy_spike_thresh)
+        self.step_count = 0
+        self.cached_indices: Optional[np.ndarray] = None
+
+    def select_chunks(self, query: np.ndarray, centroids: np.ndarray) -> Tuple[np.ndarray, bool]:
+        import leo_native_core as _lc
+        ent = _lc.shannon_entropy_f32(query)
+        need_reindex = (self.cached_indices is None) or (self.step_count % self.tau == 0) or (ent > self.entropy_spike_thresh)
+        self.step_count += 1
+        if need_reindex:
+            scores = _lc.kv_score_chunks_f32(query, centroids)
+            k = max(1, int(np.ceil(centroids.shape[0] * self.select_ratio)))
+            top_idx = np.argpartition(-scores, k - 1)[:k]
+            self.cached_indices = top_idx[np.argsort(-scores[top_idx])]
+        return self.cached_indices, need_reindex
 
 
 class RadixServingNode:

@@ -1,11 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { buildCorsHeaders, timingSafeEqual } from "../_shared/cors.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-};
+const ADMIN_SECRET = Deno.env.get("AUTOMATION_SECRET") || Deno.env.get("ADMIN_SECRET") || "";
 
 // Constants
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -31,6 +28,7 @@ interface AutomationResult {
 }
 
 serve(async (req) => {
+  const corsHeaders = buildCorsHeaders(req, "x-admin-secret", "GET, POST, OPTIONS");
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -41,7 +39,52 @@ serve(async (req) => {
     const supabase = createClient(supabaseUrl, supabaseKey);
 
     const url = new URL(req.url);
-    const action = url.pathname.split("/").pop();
+    const action = url.pathname.split("/").pop() || "unknown";
+
+    // Authenticate caller: require valid ADMIN/AUTOMATION secret OR authenticated admin user
+    const suppliedSecret = req.headers.get("x-admin-secret") || "";
+    const secretValid = Boolean(ADMIN_SECRET && suppliedSecret && timingSafeEqual(suppliedSecret, ADMIN_SECRET));
+    let actorId: string | null = null;
+
+    if (!secretValid) {
+      const authHeader = req.headers.get("Authorization");
+      if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        return new Response(JSON.stringify({ error: "Unauthorized" }), {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const token = authHeader.slice(7).trim();
+      const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+      if (authError || !user) {
+        return new Response(JSON.stringify({ error: "Invalid token" }), {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id)
+        .eq("role", "admin");
+      if (!roles || roles.length === 0) {
+        return new Response(JSON.stringify({ error: "Admin access required" }), {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      actorId = user.id;
+    }
+
+    await supabase.from("security_audit_log").insert({
+      event_type: "system_automation_call",
+      actor_id: actorId,
+      resource_type: "system_automation",
+      resource_id: action,
+      action: `${req.method}_${action}`,
+      outcome: "success",
+      metadata: { auth_mode: secretValid ? "automation_secret" : "admin_jwt" },
+    });
 
     // GET /system-automation/health - Comprehensive health check
     if (req.method === "GET" && action === "health") {

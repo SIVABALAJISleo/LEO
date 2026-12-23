@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Native desktop shell for the colibri inference engine"
 authors = ["colibri contributors"]
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.90"
 
 [lib]
 name = "colibri_desktop_lib"

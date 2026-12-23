@@ -87,6 +87,41 @@ class LRUKnowledgeCache:
         self._cache[key] = (value, size_bytes)
         self._current_bytes += size_bytes
 
+
+class EngramHashedMemory:
+    """
+    O(1) Engram-style hashed N-gram static memory residing in CPU RAM.
+    Backed by leo_native_core.engram_hash_ngram() + engram_lookup() with
+    a strict confidence gate (> 0.85) so reasoning is never skipped on
+    low-confidence hashes or novel multi-step math/code.
+    """
+
+    def __init__(self, table_cap: int = 4096, dim: int = 64, conf_threshold: float = 0.85):
+        self.table_cap = int(table_cap)
+        self.dim = int(dim)
+        self.conf_threshold = float(conf_threshold)
+        self.keys = np.zeros((self.table_cap,), dtype=np.uint64)
+        self.confs = np.zeros((self.table_cap,), dtype=np.float32)
+        self.vals = np.zeros((self.table_cap, self.dim), dtype=np.float32)
+
+    def insert(self, ngram_tokens: np.ndarray, residual: np.ndarray, confidence: float) -> int:
+        import leo_native_core as _lc
+        h = _lc.engram_hash_ngram(ngram_tokens)
+        slot = h % self.table_cap
+        for _ in range(4):
+            if self.keys[slot] == 0 or self.keys[slot] == h:
+                self.keys[slot] = h
+                self.confs[slot] = float(confidence)
+                self.vals[slot] = np.ascontiguousarray(residual, dtype=np.float32).reshape(self.dim)
+                return int(slot)
+            slot = (slot + 1) % self.table_cap
+        return -1
+
+    def query(self, ngram_tokens: np.ndarray) -> Tuple[bool, float, Optional[np.ndarray]]:
+        import leo_native_core as _lc
+        h = _lc.engram_hash_ngram(ngram_tokens)
+        return _lc.engram_lookup(h, self.keys, self.confs, self.vals, self.conf_threshold)
+
     def clear(self) -> None:
         self._cache.clear()
         self._current_bytes = 0

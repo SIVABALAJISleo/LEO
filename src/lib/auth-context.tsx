@@ -2,22 +2,16 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { useNavigate } from "@tanstack/react-router";
 import { getToken, setToken, leoJson, setUnauthorizedHandler } from "./leo-client";
 
-type User = { id?: string; email?: string; username?: string; permissions?: string[] };
+type User = { id?: string; email?: string; username?: string; role?: string; permissions?: string[] };
 
 type AuthState = {
   token: string | null;
   user: User | null;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  signup: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, captchaToken?: string) => Promise<void>;
+  signup: (email: string, password: string, captchaToken?: string) => Promise<void>;
   logout: () => void;
   setSession: (token: string, user?: User | null) => void;
-};
-
-const DEFAULT_ADMIN_USER: User = {
-  email: "admin@leo.ai",
-  username: "admin",
-  permissions: ["admin"],
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -33,10 +27,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setTokenState(t);
       try {
         const stored = window.localStorage.getItem("leo.user");
-        if (stored) setUser(JSON.parse(stored));
-        else setUser(DEFAULT_ADMIN_USER);
+        // Never elevate missing/corrupt client storage to an admin user
+        if (stored) {
+          const parsed = JSON.parse(stored) as User;
+          setUser(parsed);
+        } else {
+          setUser(null);
+        }
       } catch {
-        setUser(DEFAULT_ADMIN_USER);
+        setUser(null);
       }
     }
   }, []);
@@ -68,19 +67,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
         }
       },
-      async login(email, password) {
+      async login(email, password, captchaToken) {
         const res = await leoJson<{ access_token?: string; token?: string; user?: User }>(
           "/api/v1/auth/login",
-          { method: "POST", body: JSON.stringify({ email, password }) },
+          {
+            method: "POST",
+            body: JSON.stringify({
+              email,
+              password,
+              ...(captchaToken ? { captcha_token: captchaToken } : {}),
+            }),
+          },
         );
         const tk = res.access_token ?? res.token;
         if (!tk) throw new Error("No token returned");
         this.setSession(tk, res.user ?? { email });
       },
-      async signup(email, password) {
+      async signup(email, password, captchaToken) {
         const res = await leoJson<{ access_token?: string; token?: string; user?: User }>(
           "/api/v1/auth/signup",
-          { method: "POST", body: JSON.stringify({ email, password }) },
+          {
+            method: "POST",
+            body: JSON.stringify({
+              email,
+              password,
+              ...(captchaToken ? { captcha_token: captchaToken } : {}),
+            }),
+          },
         );
         const tk = res.access_token ?? res.token;
         if (tk) this.setSession(tk, res.user ?? { email });

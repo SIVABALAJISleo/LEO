@@ -1,0 +1,116 @@
+{
+  "benchmark": "LEO_ZERO_MAC_CER_BENCH",
+  "hardware": {
+    "openvino_available": true,
+    "openvino_gpu_available": true,
+    "llama_cli_available": false,
+    "llama_cli_path": null,
+    "llama_bench_available": false,
+    "llama_bench_path": null,
+    "bitnet_available": false,
+    "bitnet_path": null,
+    "native_keystone_compiled": false,
+    "keystone_compiler": null,
+    "leo_native_core_available": true,
+    "leo_native_core_binary": "C:\\Users\\sivab\\OneDrive\\Documents\\HYPER\\leo_native_core\\leo_native_core.dll",
+    "leo_native_core_isa": {
+      "sse42": true,
+      "popcnt": true,
+      "avx2": true,
+      "fma3": true,
+      "f16c": true,
+      "avx_vnni": true,
+      "sha_ni": true,
+      "aes_ni": true
+    },
+    "target_cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+    "target_igpu": "Intel(R) UHD Graphics (iGPU)"
+  },
+  "startup_calibrator": {
+    "fp32_dot": {
+      "winner": "CPU_AVX2_FMA3",
+      "fma_ms": 0.0126,
+      "lmul_ms": 0.0151
+    },
+    "dense_gemm_512": {
+      "winner": "CPU_AVX2_BLAS",
+      "cpu_ms": 4.7609,
+      "igpu_ms": 4.9226
+    }
+  },
+  "peak_rss_mb": 226.18,
+  "entries": [
+    {
+      "module": "ternary_vpshufb_lut_gemv_4096x4096",
+      "parity_tag": "EXACT",
+      "cold_ms": 3.6779,
+      "warm_ms": 1.8677,
+      "sparse_85pct_warm_ms": 1.8743,
+      "baseline_blas_cold_ms": 3.1845,
+      "baseline_blas_warm_ms": 2.348,
+      "speedup_vs_blas_warm": 1.26,
+      "sparse_speedup_vs_blas_warm": 1.25,
+      "weight_bytes_packed": 4194304,
+      "weight_bytes_fp32": 67108864,
+      "exact_int_err": 0,
+      "sparse_groups_skipped": 530
+    },
+    {
+      "module": "lmul_vs_avx2_fma3_65k",
+      "parity_tag": "APPROXIMATE",
+      "cold_ms": 0.1504,
+      "warm_ms": 0.0424,
+      "baseline_fma3_warm_ms": 0.0296,
+      "rel_error": 0.0018,
+      "auto_route_winner": "FMA3"
+    },
+    {
+      "module": "engram_ngram_static_recall",
+      "parity_tag": "CACHED",
+      "cold_miss_ms": 0.0755,
+      "warm_hit_ms": 0.0378,
+      "cold_hit": false,
+      "warm_hit": true,
+      "warm_confidence": 0.95
+    },
+    {
+      "module": "online_suffix_drafter",
+      "parity_tag": "PREDICTIVE",
+      "cold_ms": 0.052,
+      "warm_ms": 0.052,
+      "match_len": 8,
+      "draft_len": 4,
+      "auto_disabled_on_low_alpha": true
+    },
+    {
+      "module": "dirty_dag_o_delta",
+      "parity_tag": "REDUCED_WORK",
+      "cold_ms": 0.1887,
+      "warm_delta_ms": 0.247,
+      "baseline_full_ms": 0.111,
+      "speedup_vs_full": 0.45,
+      "nodes_evaluated": 1,
+      "nodes_skipped": 94,
+      "symbolic_exits": 1
+    },
+    {
+      "module": "freivalds_audit_gate_128x128",
+      "parity_tag": "EXACT",
+      "cold_ms": 2.0348,
+      "warm_ms": 2.0348,
+      "verified": true,
+      "max_rel_err": 4e-07
+    }
+  ],
+  "sustained_pl1": {
+    "duration_s": 15.06,
+    "iterations": 8822,
+    "first_half_tps": 570.34,
+    "end_half_tps": 609.28,
+    "throttling_detected": false,
+    "drift_ratio": 0.936
+  },
+  "out_of_scope_honesty": [
+    "Dense unstructured FP32/FP16 GEMM (2048x2048+) remains bounded by configured LPDDR5-4800 memory bandwidth and lacks discrete GPU tensor cores (OUT_OF_SCOPE for raw hardware parity)."
+  ]
+}

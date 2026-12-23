@@ -5,9 +5,10 @@ API endpoints for LEO AI subsystems:
   - Knowledge Graph (add entity, add relationship, query, extract, stats)
   - Security (scan query, scan document, audit log)
 """
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
+from backend.security.rbac import PermissionChecker
 
 router = APIRouter(prefix="/api/v1/leo", tags=["LEO Subsystems"])
 
@@ -55,7 +56,7 @@ class DocumentScanRequest(BaseModel):
 # ── Memory Endpoints ─────────────────────────────────────────────────────────
 
 @router.post("/memory/store")
-async def memory_store(request: MemoryStoreRequest):
+async def memory_store(request: MemoryStoreRequest, token: dict = Depends(PermissionChecker("orchestrate"))):
     from backend.core.memory_system import global_memory_system
     memory_id, was_new = global_memory_system.store(
         content=request.content,
@@ -66,7 +67,7 @@ async def memory_store(request: MemoryStoreRequest):
     return {"memory_id": memory_id, "was_new": was_new}
 
 @router.post("/memory/retrieve")
-async def memory_retrieve(request: MemoryQueryRequest):
+async def memory_retrieve(request: MemoryQueryRequest, token: dict = Depends(PermissionChecker("orchestrate"))):
     from backend.core.memory_system import global_memory_system
     results = global_memory_system.retrieve(
         query=request.query,
@@ -76,13 +77,13 @@ async def memory_retrieve(request: MemoryQueryRequest):
     return {"results": results, "count": len(results)}
 
 @router.post("/memory/decay")
-async def memory_decay():
+async def memory_decay(token: dict = Depends(PermissionChecker("admin"))):
     from backend.core.memory_system import global_memory_system
     deleted = global_memory_system.decay_and_purge()
     return {"purged_entries": deleted}
 
 @router.get("/memory/summary")
-async def memory_summary():
+async def memory_summary(token: dict = Depends(PermissionChecker("orchestrate"))):
     from backend.core.memory_system import global_memory_system
     return global_memory_system.get_summary()
 
@@ -90,7 +91,7 @@ async def memory_summary():
 # ── Knowledge Graph Endpoints ────────────────────────────────────────────────
 
 @router.post("/kg/entity")
-async def kg_add_entity(request: EntityRequest):
+async def kg_add_entity(request: EntityRequest, token: dict = Depends(PermissionChecker("orchestrate"))):
     from backend.core.knowledge_graph import global_knowledge_graph
     entity_id = global_knowledge_graph.add_entity(
         name=request.name,
@@ -100,7 +101,7 @@ async def kg_add_entity(request: EntityRequest):
     return {"entity_id": entity_id, "name": request.name}
 
 @router.post("/kg/relationship")
-async def kg_add_relationship(request: RelationshipRequest):
+async def kg_add_relationship(request: RelationshipRequest, token: dict = Depends(PermissionChecker("orchestrate"))):
     from backend.core.knowledge_graph import global_knowledge_graph
     rel_id = global_knowledge_graph.add_relationship(
         source_name=request.source,
@@ -111,7 +112,7 @@ async def kg_add_relationship(request: RelationshipRequest):
     return {"rel_id": rel_id}
 
 @router.post("/kg/query")
-async def kg_query(request: GraphQueryRequest):
+async def kg_query(request: GraphQueryRequest, token: dict = Depends(PermissionChecker("orchestrate"))):
     from backend.core.knowledge_graph import global_knowledge_graph
     result = global_knowledge_graph.multi_hop_query(
         start_entity=request.entity,
@@ -120,7 +121,7 @@ async def kg_query(request: GraphQueryRequest):
     return result
 
 @router.post("/kg/extract")
-async def kg_extract(request: ExtractRequest):
+async def kg_extract(request: ExtractRequest, token: dict = Depends(PermissionChecker("orchestrate"))):
     from backend.core.knowledge_graph import global_knowledge_graph
     result = global_knowledge_graph.extract_and_store(
         text=request.text,
@@ -129,12 +130,12 @@ async def kg_extract(request: ExtractRequest):
     return result
 
 @router.get("/kg/stats")
-async def kg_stats():
+async def kg_stats(token: dict = Depends(PermissionChecker("orchestrate"))):
     from backend.core.knowledge_graph import global_knowledge_graph
     return global_knowledge_graph.get_stats()
 
 @router.post("/kg/validate")
-async def kg_validate():
+async def kg_validate(token: dict = Depends(PermissionChecker("admin"))):
     from backend.core.knowledge_graph import global_knowledge_graph
     return global_knowledge_graph.validate_and_repair()
 
@@ -142,17 +143,17 @@ async def kg_validate():
 # ── Security Endpoints ───────────────────────────────────────────────────────
 
 @router.post("/security/scan")
-async def security_scan(request: SecurityScanRequest):
+async def security_scan(request: SecurityScanRequest, token: dict = Depends(PermissionChecker("orchestrate"))):
     from backend.security.prompt_guard import global_prompt_guard
     return global_prompt_guard.check_query(request.query)
 
 @router.post("/security/scan-document")
-async def security_scan_document(request: DocumentScanRequest):
+async def security_scan_document(request: DocumentScanRequest, token: dict = Depends(PermissionChecker("orchestrate"))):
     from backend.security.prompt_guard import global_prompt_guard
     return global_prompt_guard.check_document(request.text, request.document_name)
 
 @router.get("/security/audit")
-async def security_audit():
+async def security_audit(token: dict = Depends(PermissionChecker("admin"))):
     from backend.security.prompt_guard import global_prompt_guard
     return {
         "recent_events": global_prompt_guard.audit.get_recent(50),

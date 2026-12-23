@@ -1,15 +1,67 @@
 import os
+import re
+import sys
 import time
 import uuid
+import logging
 import hashlib
 import hmac
 import json
 import base64
+import secrets
+from typing import Optional
+from urllib.parse import urlencode
+from urllib.request import Request as UrlRequest, urlopen
 from fastapi import APIRouter, HTTPException, Depends, Response, Request
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from backend.core.database import get_db, User
+from backend.core.database import get_db, User, AuditProvenanceLog
+
+logger = logging.getLogger(__name__)
+_EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_EPHEMERAL_DEV_JWT_SECRET = secrets.token_hex(32)
+
+
+def _get_jwt_secret() -> str:
+    secret = os.getenv("JWT_SECRET")
+    if secret:
+        return secret
+    app_env = os.getenv("APP_ENV", "development").lower()
+    if app_env in ("prod", "production"):
+        raise HTTPException(status_code=500, detail="Authentication service is misconfigured.")
+    if "pytest" in sys.modules:
+        return "fallback_secret_for_testing"
+    return _EPHEMERAL_DEV_JWT_SECRET
+
+
+def _verify_captcha(captcha_token: Optional[str], remote_ip: str) -> None:
+    """Verify Cloudflare Turnstile CAPTCHA when TURNSTILE_SECRET_KEY or REQUIRE_CAPTCHA=1 is set."""
+    secret = os.getenv("TURNSTILE_SECRET_KEY", "").strip()
+    required = os.getenv("REQUIRE_CAPTCHA", "0") == "1"
+    if not secret:
+        if required:
+            raise HTTPException(status_code=500, detail="CAPTCHA verification is not configured.")
+        return
+    if not captcha_token or not captcha_token.strip():
+        raise HTTPException(status_code=400, detail="CAPTCHA verification token is required.")
+    try:
+        data = urlencode({"secret": secret, "response": captcha_token.strip(), "remoteip": remote_ip}).encode("utf-8")
+        req = UrlRequest(
+            "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+            data=data,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            method="POST",
+        )
+        with urlopen(req, timeout=5) as resp:  # nosec B310
+            result = json.loads(resp.read().decode("utf-8"))
+        if not result.get("success"):
+            raise HTTPException(status_code=403, detail="CAPTCHA verification failed.")
+    except HTTPException:
+        raise
+    except Exception:
+        logger.warning("CAPTCHA verification provider error")
+        raise HTTPException(status_code=503, detail="CAPTCHA verification unavailable.")
 
 try:
     import jwt
@@ -32,6 +84,7 @@ router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
 class AuthRequest(BaseModel):
     email: str
     password: str
+    captcha_token: Optional[str] = None
 
 def hash_password(password: str) -> str:
     # 1. Primary: Direct bcrypt hashing (work factor 12)
@@ -83,14 +136,16 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     return False
 
 def create_jwt_token(user: User) -> str:
-    jwt_secret = os.getenv("JWT_SECRET", "super_secret_hyper_jwt_key_2026")
+    jwt_secret = _get_jwt_secret()
+    now = int(time.time())
     payload = {
         "sub": user.uid,
         "uid": user.uid,
         "email": user.email,
         "role": user.tier,
         "tenant_id": user.tenant_id,
-        "exp": int(time.time()) + 86400 * 7 # 7 days
+        "iat": now,
+        "exp": now + 86400 * 7 # 7 days
     }
     if jwt is not None:
         try:
@@ -104,9 +159,18 @@ def create_jwt_token(user: User) -> str:
     return f"{header}.{body}.{sig}"
 
 @router.post("/signup")
-async def signup(req: AuthRequest, response: Response, db: Session = Depends(get_db)):
+async def signup(req: AuthRequest, request: Request, response: Response, db: Session = Depends(get_db)):
+    remote_ip = request.client.host if request.client else "unknown"
+    _verify_captcha(req.captcha_token, remote_ip)
+
+    email = req.email.strip().lower()
+    if not _EMAIL_RE.match(email) or len(email) > 254:
+        raise HTTPException(status_code=400, detail="Invalid email address")
+    if len(req.password) < 8 or len(req.password) > 128:
+        raise HTTPException(status_code=400, detail="Password must be between 8 and 128 characters")
+
     # Check if user already exists
-    existing = db.query(User).filter(User.email == req.email).first()
+    existing = db.query(User).filter(User.email == email).first()
     if existing:
         raise HTTPException(status_code=400, detail="User already registered")
 
@@ -119,13 +183,14 @@ async def signup(req: AuthRequest, response: Response, db: Session = Depends(get
 
     new_user = User(
         uid=uid,
-        email=req.email,
+        email=email,
         tenant_id=tenant_id,
         tier="free",
         password_hash=h_password
     )
 
     db.add(new_user)
+    db.add(AuditProvenanceLog(action="AUTH_SIGNUP", details="New user registered", actor=uid))
     db.commit()
     db.refresh(new_user)
 
@@ -154,10 +219,15 @@ async def signup(req: AuthRequest, response: Response, db: Session = Depends(get
     }
 
 @router.post("/login")
-async def login(req: AuthRequest, response: Response, db: Session = Depends(get_db)):
+async def login(req: AuthRequest, request: Request, response: Response, db: Session = Depends(get_db)):
+    remote_ip = request.client.host if request.client else "unknown"
+    _verify_captcha(req.captcha_token, remote_ip)
+
+    email = req.email.strip().lower()
     # Get user
-    user = db.query(User).filter(User.email == req.email).first()
+    user = db.query(User).filter(User.email == email).first()
     if not user or not user.password_hash or not verify_password(req.password, user.password_hash):
+        logger.warning("Failed login attempt from ip=%s", remote_ip)
         raise HTTPException(status_code=401, detail="Incorrect email or password")
 
     token = create_jwt_token(user)
@@ -195,7 +265,7 @@ async def get_me(request: Request, db: Session = Depends(get_db)):
     if not token:
         raise HTTPException(status_code=401, detail="Not authenticated")
         
-    jwt_secret = os.getenv("JWT_SECRET", "super_secret_hyper_jwt_key_2026")
+    jwt_secret = _get_jwt_secret()
     try:
         if jwt is not None:
             payload = jwt.decode(token, jwt_secret, algorithms=["HS256"])

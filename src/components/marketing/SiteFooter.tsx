@@ -21,6 +21,7 @@ export function SiteFooter() {
             links={[
               ["/platform", "Platform"],
               ["/features", "Features"],
+              ["/services", "Services"],
               ["/benchmarks", "Benchmarks"],
             ]}
           />
@@ -29,6 +30,7 @@ export function SiteFooter() {
             links={[
               ["/docs", "Docs"],
               ["/docs", "API reference"],
+              ["/deployment-regions", "Deployments"],
               ["/app", "Console"],
             ]}
           />

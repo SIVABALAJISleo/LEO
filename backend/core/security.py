@@ -110,10 +110,11 @@ async def verify_firebase_token(request: Request, auth_creds: Optional[HTTPAutho
         
         request.state.user = decoded_token
         return decoded_token
-    except Exception as e:
+    except Exception:
+        logger.warning("Authentication token verification failed")
         raise HTTPException(
             status_code=401,
-            detail=f"Invalid authentication credentials: {str(e)}",
+            detail="Invalid authentication credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
 

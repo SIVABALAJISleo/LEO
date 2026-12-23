@@ -4,7 +4,7 @@ backend/canonical/cortical_event_predictive_engine.py
 Project LEO / HYPER-Omega — Cortical Event-Driven, Dendritic L1-Resident,
 and Local Predictive-Coding (PC-ALM) Compute Subsumption Engine.
 
-Hardware Target: Intel Core i5-12450H + Intel UHD iGPU + 16GB RAM (Pure Single-Device)
+Hardware Target: Live-probed hybrid x86-64 CPU + Integrated GPU + Unified RAM (Single-Device)
 Zero Distributed Computing. Zero Hardcoded/Simulated GPU Timings.
 
 Implements 3 Brain-Inspired Software Subsystems:
@@ -22,11 +22,27 @@ Implements 3 Brain-Inspired Software Subsystems:
 from __future__ import annotations
 
 import json
+import platform
 import time
 from dataclasses import asdict, dataclass
 from typing import Any, Dict, List
 
 import numpy as np
+
+try:
+    import leo_native_core as _leo_core
+except Exception:
+    _leo_core = None
+
+
+def _probe_cpu_label() -> str:
+    if _leo_core is not None and _leo_core.is_available():
+        try:
+            info = _leo_core.cpu_info()
+            return f"{info['cpu_brand']} ({info['logical_threads']} Threads)"
+        except Exception:
+            pass
+    return platform.processor() or "Unknown x86-64 CPU"
 
 
 @dataclass
@@ -87,6 +103,7 @@ class EventDrivenCorticalDeltaEngine:
         bf_weight_reads = num_steps * in_dim
 
         # 2. LEO Event-Driven Persistent-Membrane Delta Engine
+        # When leo_native_core is loaded, also verifies native AVX2 VPSHUFB tile-level group skipping (0 int error).
         t0_leo = time.perf_counter_ns()
         leo_outs = np.empty((num_steps, out_dim), dtype=np.float64)
         membrane = stream[0] @ w_syn
@@ -108,6 +125,25 @@ class EventDrivenCorticalDeltaEngine:
         leo_ms = (time.perf_counter_ns() - t0_leo) / 1e6
         max_abs_err = float(np.max(np.abs(leo_outs - dense_outs)))
         reads_saved_pct = (1.0 - (leo_weight_reads / float(bf_weight_reads))) * 100.0
+
+        native_ternary_note = ""
+        if _leo_core is not None and _leo_core.is_available() and (out_dim % _leo_core.TILE_M == 0) and (in_dim % 4 == 0):
+            w_t = rng.choice([-1, 0, 1], size=(out_dim, in_dim)).astype(np.int8)
+            packed_t = _leo_core.pack_ternary_tile_major(w_t)
+            x0_i16 = rng.integers(-64, 65, size=(in_dim,), dtype=np.int16)
+            dx_i16 = np.zeros((in_dim,), dtype=np.int16)
+            fired_i = rng.choice(in_dim, size=k_spikes, replace=False)
+            dx_i16[fired_i] = rng.integers(-64, 65, size=(k_spikes,), dtype=np.int16)
+            y0, _, _ = _leo_core.ternary_lut_gemv_i16(packed_t, x0_i16, accumulate=False)
+            y1, act_g, skp_g = _leo_core.ternary_lut_gemv_i16(packed_t, dx_i16, out=y0.copy(), accumulate=True)
+            ref_i = (w_t.astype(np.int64) @ (x0_i16.astype(np.int64) + dx_i16.astype(np.int64)))
+            nat_int_err = int(np.max(np.abs(y1.astype(np.int64) - ref_i)))
+            if nat_int_err != 0:
+                raise RuntimeError(f"Native VPSHUFB delta membrane non-zero error: {nat_int_err}")
+            native_ternary_note = (
+                f" Native VPSHUFB ternary delta verified: 0 int error, "
+                f"groups executed={act_g}, tile-skipped={skp_g}."
+            )
 
         # 3. Adversarial Falsification: 100% dense uncorrelated white-noise stream every tick
         adv_prev = rng.standard_normal((in_dim,))
@@ -133,6 +169,7 @@ class EventDrivenCorticalDeltaEngine:
                 f"Synaptic row reads eliminated={reads_saved_pct:.2f}% "
                 f"({leo_weight_reads:,} vs {bf_weight_reads:,}), max_abs_err={max_abs_err:.2e}. "
                 f"White-noise firing rate={adv_rate*100:.1f}% cleanly triggers dense fallback."
+                f"{native_ternary_note}"
             ),
         )
 
@@ -381,20 +418,142 @@ class LocalPredictiveCodingALMLearner:
         )
 
 
+class VSASymbolicBindingNativeEngine:
+    """
+    Executes real 10,240-bit binary hypervector operations (XOR binding, cyclic bit
+    permutation, majority bundling, and AVX2 XOR+POPCNT associative recall) inside
+    leo_native_core with zero floating-point multiplies.
+    """
+
+    @staticmethod
+    def run_audit(n_symbols: int = 256, num_qwords: int = 160, noise_flips: int = 128) -> CorticalAudit:
+        if _leo_core is None or not _leo_core.is_available():
+            return CorticalAudit(
+                subsystem="VSA_Native_AVX2_Symbolic_Binding_Engine",
+                single_device_only=True,
+                parity_tier="UNAVAILABLE_NATIVE_CORE_MISSING",
+                raw_hardware_parity_claimed=False,
+                exact_parity_verified=False,
+                contract_parity_met=False,
+                baseline_cost=0.0,
+                leo_cost=0.0,
+                cost_unit="wall_clock_ms",
+                reduction_or_speedup=0.0,
+                error_metric="hamming_distance_mismatch",
+                measured_error=1.0,
+                adversarial_falsification_passed=False,
+                notes="leo_native_core not loaded; run python -m leo_native_core.build.",
+            )
+
+        rng = np.random.default_rng(20261221)
+        total_bits = num_qwords * 64
+        roles = rng.integers(0, np.iinfo(np.uint64).max, size=(n_symbols, num_qwords), dtype=np.uint64)
+        fillers = rng.integers(0, np.iinfo(np.uint64).max, size=(n_symbols, num_qwords), dtype=np.uint64)
+
+        t0_nat = time.perf_counter_ns()
+        bound_bank = np.empty_like(roles)
+        for i in range(n_symbols):
+            bound_bank[i] = _leo_core.vsa_bind_xor(roles[i], fillers[i])
+        # Build bundled scene memory from 5 bound role-filler pairs
+        bundle = _leo_core.vsa_bundle_majority(bound_bank[:5])
+        target_idx = 42
+        noisy_q = bound_bank[target_idx].copy()
+        # Flip exact noise_flips bits deterministically
+        for b in range(noise_flips):
+            w_i = b // 64
+            noisy_q[w_i] ^= np.uint64(1) << np.uint64(b % 64)
+        best_idx, best_dist = _leo_core.vsa_query_top1(noisy_q, bound_bank)
+        nat_ms = (time.perf_counter_ns() - t0_nat) / 1e6
+
+        # Unbind & cyclic-shift exact inverse verification
+        rot_v = _leo_core.vsa_permute_rotl(fillers[target_idx], 193)
+        unrot_v = _leo_core.vsa_permute_rotl(rot_v, -193)
+        exact_inv = bool(
+            np.array_equal(_leo_core.vsa_bind_xor(bound_bank[target_idx], roles[target_idx]), fillers[target_idx])
+            and np.array_equal(unrot_v, fillers[target_idx])
+        )
+        # Verify bundle similarity (<42% distance to its 5 constituent bindings)
+        bundle_dists = [_leo_core.vsa_hamming(bundle, bound_bank[i]) for i in range(5)]
+        bundle_ok = all(d < int(total_bits * 0.42) for d in bundle_dists)
+
+        # Pure-Python reference timing for associative top-1 scan
+        t0_py = time.perf_counter_ns()
+        py_dists = [sum(int(x).bit_count() for x in np.bitwise_xor(noisy_q, bound_bank[i])) for i in range(n_symbols)]
+        py_idx = int(np.argmin(py_dists))
+        py_ms = (time.perf_counter_ns() - t0_py) / 1e6
+
+        # Adversarial falsification: unrelated random hypervector stays near 50% Hamming distance
+        adv_q = rng.integers(0, np.iinfo(np.uint64).max, size=(num_qwords,), dtype=np.uint64)
+        _, adv_dist = _leo_core.vsa_query_top1(adv_q, bound_bank)
+        adv_frac = adv_dist / float(total_bits)
+        adv_ok = bool(adv_frac > 0.40)
+
+        err = float(abs(best_dist - noise_flips) + abs(best_idx - target_idx) + abs(py_idx - best_idx))
+        return CorticalAudit(
+            subsystem="VSA_Native_AVX2_Symbolic_Binding_Engine",
+            single_device_only=True,
+            parity_tier="TIER_1_EXACT_BITWISE_VSA_AVX2_POPCNT",
+            raw_hardware_parity_claimed=False,
+            exact_parity_verified=bool(exact_inv and err == 0.0 and bundle_ok),
+            contract_parity_met=bool(exact_inv and err == 0.0 and bundle_ok),
+            baseline_cost=round(py_ms, 4),
+            leo_cost=round(nat_ms, 4),
+            cost_unit="wall_clock_ms",
+            reduction_or_speedup=round(py_ms / max(1e-6, nat_ms), 2),
+            error_metric="exact_hamming_and_index_mismatch",
+            measured_error=err,
+            adversarial_falsification_passed=adv_ok,
+            notes=(
+                f"{total_bits}-bit XOR bind/shift/majority-bundle/top-1 scan on {n_symbols} items. "
+                f"Recovered idx={best_idx} (dist={best_dist} == {noise_flips} flips), "
+                f"bundle max dist={max(bundle_dists)}/{total_bits}, "
+                f"random query min dist={adv_dist}/{total_bits} ({adv_frac*100:.1f}%)."
+            ),
+        )
+
+
+class TitansSurpriseGatedMemory:
+    """
+    Titans-style surprise-gated long-term memory:
+    Computes input-gradient surprise norm s_t = ||grad_loss(M_{t-1}; x_t)||_2
+    and skips memory updates whenever s_t < tau_surprise.
+    """
+
+    def __init__(self, dim: int = 64, tau_surprise: float = 0.15, lr: float = 0.05):
+        self.dim = int(dim)
+        self.tau_surprise = float(tau_surprise)
+        self.lr = float(lr)
+        self.memory = np.zeros((self.dim,), dtype=np.float32)
+        self.updates_applied = 0
+        self.updates_skipped = 0
+
+    def step(self, x: np.ndarray) -> Tuple[float, bool]:
+        xc = np.ascontiguousarray(x, dtype=np.float32).reshape(self.dim)
+        grad = self.memory - xc
+        surprise_norm = float(np.linalg.norm(grad))
+        if surprise_norm < self.tau_surprise:
+            self.updates_skipped += 1
+            return surprise_norm, False
+        self.memory -= self.lr * grad
+        self.updates_applied += 1
+        return surprise_norm, True
+
+
 def run_cortical_subsumption_suite() -> Dict[str, Any]:
     audits: List[CorticalAudit] = [
         EventDrivenCorticalDeltaEngine.run_audit(),
         DendriticL1ResidentEngine.run_audit(),
         LocalPredictiveCodingALMLearner.run_audit(),
+        VSASymbolicBindingNativeEngine.run_audit(),
     ]
     return {
         "engine": "LEO_CORTICAL_EVENT_DENDRITIC_PC_ALM_SUITE",
         "philosophy": (
             "The brain runs ~86B neurons on 20W by refusing to compute like a GPU. "
             "Event-driven membrane persistence, L1-resident dendritic co-location, "
-            "and local predictive-coding ALM replace brute-force dense FLOPs."
+            "local predictive-coding ALM, and AVX2 bitwise VSA replace brute-force dense FLOPs."
         ),
-        "target_hardware": "Intel Core i5-12450H (12 Threads) + Intel UHD Graphics + 16GB RAM",
+        "target_hardware": f"{_probe_cpu_label()} + Integrated GPU + System RAM",
         "single_device_only": True,
         "distributed_computing_present": False,
         "raw_hardware_parity_claimed": False,

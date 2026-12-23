@@ -18,7 +18,18 @@ function SignupPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [captchaToken, setCaptchaToken] = useState("");
   const [loading, setLoading] = useState(false);
+  const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined;
+
+  useEffect(() => {
+    if (!turnstileSiteKey || typeof window === "undefined") return;
+    (window as unknown as Record<string, unknown>).onLeoTurnstileToken = (t: string) =>
+      setCaptchaToken(t);
+    return () => {
+      delete (window as unknown as Record<string, unknown>).onLeoTurnstileToken;
+    };
+  }, [turnstileSiteKey]);
 
   useEffect(() => {
     if (auth.isAuthenticated) {
@@ -30,7 +41,7 @@ function SignupPage() {
     e.preventDefault();
     setLoading(true);
     try {
-      await auth.signup(email, password);
+      await auth.signup(email, password, captchaToken || undefined);
       toast.success("Account created");
       navigate({ to: "/app" });
     } catch (err) {
@@ -62,11 +73,31 @@ function SignupPage() {
             required
             type="password"
             minLength={8}
+            maxLength={128}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="mt-2 w-full bg-input px-3 py-3 text-sm outline-none focus:ring-1 focus:ring-leo"
           />
         </label>
+        {turnstileSiteKey && (
+          <>
+            <div
+              className="cf-turnstile"
+              data-sitekey={turnstileSiteKey}
+              data-callback="onLeoTurnstileToken"
+            />
+            <label className="block">
+              <span className="eyebrow">CAPTCHA verification token</span>
+              <input
+                required
+                type="text"
+                value={captchaToken}
+                onChange={(e) => setCaptchaToken(e.target.value)}
+                className="mt-2 w-full bg-input px-3 py-3 text-sm outline-none focus:ring-1 focus:ring-leo"
+              />
+            </label>
+          </>
+        )}
         <button
           disabled={loading}
           className="w-full bg-leo px-4 py-3 text-sm font-semibold text-leo-foreground hover:brightness-110 disabled:opacity-60"

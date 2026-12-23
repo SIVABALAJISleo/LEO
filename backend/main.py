@@ -27,12 +27,16 @@ from backend.api_v2_bypass import router as bypass_router
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
+IS_PRODUCTION = os.getenv("APP_ENV", "development").lower() in ("prod", "production")
+
 app = FastAPI(
     title="LEO AI V43 – Software-First Intelligence Platform",
     description="Intelligence-per-Watt · Local-First · CPU+iGPU Optimised · 20-Layer Architecture",
     version="43.0.0",
-    docs_url="/docs",
-    redoc_url="/redoc",
+    debug=False,
+    docs_url=None if IS_PRODUCTION else "/docs",
+    redoc_url=None if IS_PRODUCTION else "/redoc",
+    openapi_url=None if IS_PRODUCTION else "/openapi.json",
 )
 
 
@@ -46,15 +50,25 @@ app.add_middleware(PayloadSizeLimitMiddleware, max_upload_size=5 * 1024 * 1024)
 app.add_middleware(GlobalRateLimitMiddleware, max_requests=600, window_seconds=60)
 app.add_middleware(SecurityHeadersMiddleware)
 
-# Outermost CORS layer allows all localhost and tunnel origins with credentials
+# Explicit origin allowlist only — never combine wildcard/regex origin reflection with allow_credentials=True.
+_env_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+_default_dev_origins = [
+    "http://localhost:8080",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:3000",
+    "http://127.0.0.1:8080",
+    "http://localhost:8000",
+]
+_allowed_origins = _env_origins if IS_PRODUCTION else list(dict.fromkeys(_default_dev_origins + _env_origins))
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:8080", "http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:8080", "http://localhost:8000"],
-    allow_origin_regex=r"^https?://.*",
+    allow_origins=_allowed_origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-    expose_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-CSRF-Token", "X-Requested-With", "X-API-Key"],
+    expose_headers=["X-Request-ID", "Retry-After"],
 )
 
 
@@ -97,11 +111,12 @@ except Exception as e:
     logger.warning(f"Failed to load hyper100 dashboard router: {e}")
 
 # Compatibility router for TestMemoryAPI endpoints in tests
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from backend.security.rbac import PermissionChecker
 compat_router = APIRouter(prefix="/api/v1/systems", tags=["Systems Compat"])
 
 @compat_router.post("/memory/store")
-async def compat_memory_store(req: dict):
+async def compat_memory_store(req: dict, token: dict = Depends(PermissionChecker("orchestrate"))):
     from backend.core.memory_system import global_memory_system
     content = f"{req.get('key')}: {req.get('value')}"
     memory_id, was_new = global_memory_system.store(
@@ -112,7 +127,7 @@ async def compat_memory_store(req: dict):
     return {"memory_id": memory_id, "was_new": was_new}
 
 @compat_router.get("/memory/summary")
-async def compat_memory_summary():
+async def compat_memory_summary(token: dict = Depends(PermissionChecker("orchestrate"))):
     from backend.core.memory_system import global_memory_system
     return global_memory_system.get_summary()
 

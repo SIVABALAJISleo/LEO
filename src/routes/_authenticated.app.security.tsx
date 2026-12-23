@@ -8,7 +8,7 @@ export const Route = createFileRoute("/_authenticated/app/security")({
 
 function Page() {
   const { user, token } = useAuth();
-  const scopes = user?.permissions ?? ["orchestrate", "memory", "kg"];
+  const scopes = user?.permissions ?? [];
   return (
     <div className="p-10 max-w-4xl">
       <p className="eyebrow">Access</p>

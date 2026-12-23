@@ -70,8 +70,36 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
+  head: () => {
+    const siteUrl =
+      (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/$/, "") ||
+      "https://leoai-git-main-sivabalajihyper2006-3695s-projects.vercel.app";
+    const googleVerification = (import.meta.env.VITE_GOOGLE_SITE_VERIFICATION as string | undefined)?.trim();
+    const bingVerification = (import.meta.env.VITE_BING_SITE_VERIFICATION as string | undefined)?.trim();
+    const structuredData = {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          name: "LEO AI",
+          url: siteUrl,
+          description:
+            "Local-first AI runtime and semantic compute optimization engine for Intel CPU + integrated GPU systems.",
+          sameAs: ["https://github.com/SIVABALAJISleo/LEO"],
+        },
+        {
+          "@type": "SoftwareApplication",
+          name: "LEO AI",
+          applicationCategory: "DeveloperApplication",
+          operatingSystem: "Windows 11, Linux",
+          url: siteUrl,
+          description:
+            "Offline-first AI inference, semantic memory, knowledge graph, and contract-verified optimization runtime.",
+        },
+      ],
+    };
+
+    const meta: Array<Record<string, string>> = [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "LEO AI — Local-first AI runtime for commodity hardware" },
@@ -84,27 +112,44 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         property: "og:description",
         content:
-          "Fast, private, offline AI on commodity hardware. 99.3% compute avoided. 490kW saved.",
+          "Fast, private, offline AI on commodity hardware. Contract-verified optimization on Intel CPU + iGPU.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: siteUrl },
       { name: "twitter:card", content: "summary_large_image" },
-    ],
-    links: [
-      { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "preload",
-        as: "style",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=optional",
-      },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=optional",
-      },
-    ],
-  }),
+    ];
+    if (googleVerification) {
+      meta.push({ name: "google-site-verification", content: googleVerification });
+    }
+    if (bingVerification) {
+      meta.push({ name: "msvalidate.01", content: bingVerification });
+    }
+
+    return {
+      meta,
+      links: [
+        { rel: "stylesheet", href: appCss },
+        { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+        {
+          rel: "preload",
+          as: "style",
+          href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=optional",
+        },
+        {
+          rel: "stylesheet",
+          href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=optional",
+        },
+      ],
+      scripts: [
+        {
+          type: "application/ld+json",
+          children: JSON.stringify(structuredData),
+        },
+      ],
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -129,6 +174,7 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useEffect(() => {
     void import("../lib/web-vitals").then((m) => m.initWebVitals());
+    void import("../lib/clarity").then((m) => m.initClarity());
   }, []);
 
   return (

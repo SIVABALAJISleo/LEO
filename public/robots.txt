@@ -1,8 +1,16 @@
 User-agent: Googlebot
 Allow: /
+Disallow: /app/
+Disallow: /api/
+Disallow: /login
+Disallow: /signup
 
 User-agent: Bingbot
 Allow: /
+Disallow: /app/
+Disallow: /api/
+Disallow: /login
+Disallow: /signup
 
 User-agent: Twitterbot
 Allow: /
@@ -12,3 +20,9 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /app/
+Disallow: /api/
+Disallow: /login
+Disallow: /signup
+
+Sitemap: https://leoai-git-main-sivabalajihyper2006-3695s-projects.vercel.app/sitemap.xml

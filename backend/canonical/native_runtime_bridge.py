@@ -27,6 +27,11 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 
+try:
+    import leo_native_core as _leo_core
+except Exception:
+    _leo_core = None
+
 logger = logging.getLogger(__name__)
 
 
@@ -63,8 +68,8 @@ class IntelIgpuOffloadResult:
 class NativeRuntimeBridge:
     """
     Direct interface to physical compiled runtimes and integrated GPU hardware
-    on the Lenovo IdeaPad Slim 3 15IAH8 (Intel i5-12450H + Intel UHD 48 EUs).
-    Wires native C++ AVX2 Keystone Engine via ctypes.
+    (live-probed via leo_native_core CPUID and OpenVINO runtime).
+    Wires native AVX2/FMA3/F16C/POPCNT/AVX-VNNI leo_native_core via ctypes.
     """
 
     def __init__(self):
@@ -72,7 +77,141 @@ class NativeRuntimeBridge:
         self._llama_bench_path = self._discover_binary(["llama-bench.exe", "llama-bench"])
         self._bitnet_path = self._discover_binary(["bitnet.exe", "bitnet", "run_inference.exe"])
         self._openvino_available, self._ov_core, self._ov_gpu_available = self._probe_openvino()
+        self._ov_compiled_cache: Dict[Tuple[Any, ...], Any] = {}
         self._keystone_lib, self._keystone_compiler = self._init_keystone_bridge()
+        self._leo_core_available = bool(_leo_core is not None and _leo_core.is_available())
+        self._live_hw = self._probe_live_hardware()
+
+    def _probe_live_hardware(self) -> Dict[str, Any]:
+        cpu_brand = platform.processor() or "Unknown x86-64 CPU"
+        isa_info: Dict[str, Any] = {}
+        core_bin: Optional[str] = None
+        if self._leo_core_available and _leo_core is not None:
+            try:
+                info = _leo_core.cpu_info()
+                cpu_brand = info.get("cpu_brand") or cpu_brand
+                core_bin = info.get("binary_path")
+                isa_info = {
+                    k: bool(info.get(k, False))
+                    for k in ("sse42", "popcnt", "avx2", "fma3", "f16c", "avx_vnni", "sha_ni", "aes_ni")
+                }
+            except Exception as exc:
+                logger.warning(f"leo_native_core cpu_info() failed: {exc}")
+
+        igpu_name = "Unavailable"
+        if self._openvino_available and self._ov_core is not None and self._ov_gpu_available:
+            try:
+                igpu_name = str(self._ov_core.get_property("GPU", "FULL_DEVICE_NAME"))
+            except Exception:
+                igpu_name = "Intel Integrated GPU (OpenVINO GPU)"
+
+        p_mask, e_mask, p_cnt, e_cnt = 0, 0, 0, 0
+        if os.name == "nt":
+            try:
+                import struct as _st
+                k32 = ctypes.windll.kernel32
+                ln = ctypes.c_ulong(0)
+                k32.GetLogicalProcessorInformationEx(0, None, ctypes.byref(ln))
+                buf = ctypes.create_string_buffer(ln.value)
+                if k32.GetLogicalProcessorInformationEx(0, buf, ctypes.byref(ln)):
+                    raw = buf.raw[: ln.value]
+                    off = 0
+                    while off < len(raw):
+                        rel, sz = _st.unpack_from("<II", raw, off)
+                        if rel == 0 and sz >= 32:
+                            _, eff = _st.unpack_from("<BB", raw, off + 8)
+                            gc = _st.unpack_from("<H", raw, off + 30)[0]
+                            msk = _st.unpack_from("<Q", raw, off + 32)[0] if gc >= 1 else 0
+                            if eff > 0:
+                                p_mask |= msk
+                                p_cnt += 1
+                            else:
+                                e_mask |= msk
+                                e_cnt += 1
+                        off += sz
+            except Exception:
+                pass
+
+        return {
+            "cpu_brand": cpu_brand,
+            "igpu_name": igpu_name,
+            "isa": isa_info,
+            "leo_native_core_binary": core_bin,
+            "p_core_count": p_cnt,
+            "e_core_count": e_cnt,
+            "p_core_mask": hex(p_mask),
+            "e_core_mask": hex(e_mask),
+        }
+
+    def calibrate_cpu_vs_igpu(self) -> Dict[str, Any]:
+        """
+        Startup micro-benchmark calibrator: measures actual CPU AVX2 vs. iGPU latency
+        per operator and locks each op to its real wall-clock winner.
+        """
+        if hasattr(self, "_calibrated_routes") and self._calibrated_routes:
+            return self._calibrated_routes
+
+        rng = np.random.default_rng(2026)
+        routes: Dict[str, Any] = {}
+
+        # 1. L-Mul vs hardware FMA3 dot product
+        if self._leo_core_available and _leo_core is not None:
+            vx = rng.standard_normal(16384).astype(np.float32)
+            vy = rng.standard_normal(16384).astype(np.float32)
+            t0 = time.perf_counter()
+            for _ in range(50):
+                _leo_core.lmul_dot_f32(vx, vy)
+            t_lmul = (time.perf_counter() - t0) * 1000.0 / 50.0
+            t0 = time.perf_counter()
+            for _ in range(50):
+                _leo_core.fma_dot_f32(vx, vy)
+            t_fma = (time.perf_counter() - t0) * 1000.0 / 50.0
+            routes["fp32_dot"] = {
+                "winner": "CPU_AVX2_FMA3" if t_fma <= t_lmul else "CPU_AVX2_LMUL",
+                "fma_ms": round(t_fma, 4),
+                "lmul_ms": round(t_lmul, 4),
+            }
+
+        # 2. Dense GEMM (512x512): CPU BLAS vs OpenCL iGPU
+        A = rng.standard_normal((512, 512)).astype(np.float32)
+        B = rng.standard_normal((512, 512)).astype(np.float32)
+        t0 = time.perf_counter()
+        _ = A @ B
+        t_cpu_gemm = (time.perf_counter() - t0) * 1000.0
+        t_igpu_gemm = float("inf")
+        try:
+            from backend.canonical.intel_gpu_opencl_engine import IntelGpuOpenClEngine
+            ocl = IntelGpuOpenClEngine()
+            if ocl.is_hardware_gpu_available():
+                _ = ocl.execute_dense_gemm(A, B)  # warmup
+                res_g = ocl.execute_dense_gemm(A, B)
+                t_igpu_gemm = res_g.end_to_end_latency_ms
+            ocl.close()
+        except Exception:
+            pass
+        routes["dense_gemm_512"] = {
+            "winner": "INTEL_OPENCL_IGPU" if t_igpu_gemm < t_cpu_gemm else "CPU_AVX2_BLAS",
+            "cpu_ms": round(t_cpu_gemm, 4),
+            "igpu_ms": round(t_igpu_gemm, 4) if t_igpu_gemm < float("inf") else None,
+        }
+
+        self._calibrated_routes = routes
+        return routes
+
+    def pace_thermal_45w(self, step_latency_ms: float, baseline_ms: float, current_batch: int = 8) -> Dict[str, Any]:
+        """45W PL1 thermal pacer: smoothly scales batch size when sustained latency drifts >25%."""
+        drift = step_latency_ms / max(baseline_ms, 1e-4)
+        new_batch = current_batch
+        throttling_detected = drift > 1.25
+        if throttling_detected and current_batch > 1:
+            new_batch = max(1, current_batch // 2)
+        elif drift < 1.05 and current_batch < 16:
+            new_batch = min(16, current_batch + 1)
+        return {
+            "drift_ratio": round(drift, 3),
+            "throttling_detected": throttling_detected,
+            "recommended_batch": new_batch,
+        }
 
     def _discover_binary(self, names: List[str]) -> Optional[str]:
         """Search system PATH, backend/inference/bin/, and local build/bin directories for compiled binaries."""
@@ -184,8 +323,8 @@ class NativeRuntimeBridge:
             return False, None, False
 
     def is_native_available(self) -> bool:
-        """Returns True if the native Keystone AVX2 library is loaded and callable."""
-        return self._keystone_lib is not None
+        """Returns True if leo_native_core or the legacy Keystone AVX2 library is loaded."""
+        return bool(self._leo_core_available or self._keystone_lib is not None)
 
     def is_openvino_available(self) -> bool:
         """Returns True if OpenVINO runtime is available on the system."""
@@ -313,10 +452,14 @@ class NativeRuntimeBridge:
                     except ImportError:
                         from openvino.runtime import opset8 as ops, Model
 
-                    in_param = ops.parameter(x.shape, dtype=np.float32, name="in_x")
-                    fft_op = ops.fft(in_param, axes=np.array([-2, -1], dtype=np.int64))
-                    model = Model([fft_op], [in_param])
-                    compiled = self._ov_core.compile_model(model, "GPU")
+                    ckey = ("CONV2D_FFT", x.shape)
+                    compiled = self._ov_compiled_cache.get(ckey)
+                    if compiled is None:
+                        in_param = ops.parameter(x.shape, dtype=np.float32, name="in_x")
+                        fft_op = ops.fft(in_param, axes=np.array([-2, -1], dtype=np.int64))
+                        model = Model([fft_op], [in_param])
+                        compiled = self._ov_core.compile_model(model, "GPU")
+                        self._ov_compiled_cache[ckey] = compiled
                     infer_req = compiled.create_infer_request()
                     res = infer_req.infer({"in_x": x})
                     out_tensor = list(res.values())[0]
@@ -339,13 +482,17 @@ class NativeRuntimeBridge:
                     except ImportError:
                         from openvino.runtime import opset8 as ops, Model
 
-                    p_x = ops.parameter(x.shape, dtype=np.float32, name="x")
-                    c_w = ops.constant(W, dtype=np.float32)
-                    matmul = ops.matmul(p_x, c_w, transpose_a=False, transpose_b=False)
-                    model = Model([matmul], [p_x])
-                    compiled = self._ov_core.compile_model(model, "GPU")
+                    ckey = ("BATCH_PREFILL", x.shape, W.shape)
+                    compiled = self._ov_compiled_cache.get(ckey)
+                    if compiled is None:
+                        p_x = ops.parameter(x.shape, dtype=np.float32, name="x")
+                        p_w = ops.parameter(W.shape, dtype=np.float32, name="w")
+                        matmul = ops.matmul(p_x, p_w, transpose_a=False, transpose_b=False)
+                        model = Model([matmul], [p_x, p_w])
+                        compiled = self._ov_core.compile_model(model, "GPU")
+                        self._ov_compiled_cache[ckey] = compiled
                     infer_req = compiled.create_infer_request()
-                    res = infer_req.infer({"x": x})
+                    res = infer_req.infer({"x": x, "w": W})
                     out_tensor = list(res.values())[0]
                     backend_used = "OPENVINO_INTEL_UHD_IGPU"
                 except Exception:
@@ -356,19 +503,22 @@ class NativeRuntimeBridge:
                 backend_used = "CPU_AVX2"
 
         elif workload_type == "BILATERAL_RECONSTRUCTION":
-            # Bilateral filter approximation on frames
-            # Range Gaussian weight + Spatial convolution
-            spatial_blur = np.zeros_like(x)
-            # Simple spatial 3x3 box blur with range intensity weighting
-            pad_x = np.pad(x, 1, mode="edge")
-            for di in (-1, 0, 1):
-                for dj in (-1, 0, 1):
-                    shifted = pad_x[1 + di : 1 + di + x.shape[0], 1 + dj : 1 + dj + x.shape[1]]
-                    diff = shifted - x
-                    weight = np.exp(- (diff ** 2) / 0.1)
-                    spatial_blur += shifted * weight
-            out_tensor = spatial_blur / 9.0
-            backend_used = "CPU_AVX2_PARALLEL"
+            if self._leo_core_available and _leo_core is not None and x.ndim == 2:
+                out_tensor = _leo_core.bilateral_3x3_f32(x, sigma_r_sq=0.05)
+                backend_used = "LEO_NATIVE_CORE_AVX2"
+            else:
+                spatial_blur = np.zeros_like(x)
+                pad_x = np.pad(x, 1, mode="edge")
+                w_sum = np.zeros_like(x)
+                for di in (-1, 0, 1):
+                    for dj in (-1, 0, 1):
+                        shifted = pad_x[1 + di : 1 + di + x.shape[0], 1 + dj : 1 + dj + x.shape[1]]
+                        diff = shifted - x
+                        weight = np.exp(-(diff ** 2) / 0.1)
+                        spatial_blur += shifted * weight
+                        w_sum += weight
+                out_tensor = spatial_blur / np.maximum(w_sum, 1e-12)
+                backend_used = "CPU_NUMPY_FALLBACK"
 
         else:
             out_tensor = x * 2.0
@@ -377,7 +527,7 @@ class NativeRuntimeBridge:
         latency_ms = (time.perf_counter() - t0) * 1000.0
 
         return IntelIgpuOffloadResult(
-            device_name="Intel(R) UHD Graphics" if "IGPU" in backend_used else "Intel Core i5-12450H",
+            device_name=self._live_hw["igpu_name"] if "IGPU" in backend_used else self._live_hw["cpu_brand"],
             backend=backend_used,
             workload_type=workload_type,
             input_shape=x.shape,
@@ -399,6 +549,8 @@ class NativeRuntimeBridge:
         arr = np.ascontiguousarray(data, dtype=np.float32)
         if arr.size == 0:
             return 0.0
+        if self._leo_core_available and _leo_core is not None:
+            return float(_leo_core.shannon_entropy_f32(arr))
         if self._keystone_lib is not None:
             data_ptr = arr.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
             return float(self._keystone_lib.leo_evaluate_entropy_avx2(data_ptr, arr.size))
@@ -422,6 +574,9 @@ class NativeRuntimeBridge:
         a_q = np.ascontiguousarray(hypervec_a, dtype=np.uint64)
         b_q = np.ascontiguousarray(hypervec_b, dtype=np.uint64)
         total_bits = bit_count if bit_count is not None else min(a_q.size, b_q.size) * 64
+        if self._leo_core_available and _leo_core is not None and (total_bits % 64 == 0):
+            nq = total_bits // 64
+            return int(_leo_core.vsa_hamming(a_q[:nq], b_q[:nq]))
         if self._keystone_lib is not None:
             a_ptr = a_q.ctypes.data_as(ctypes.POINTER(ctypes.c_uint64))
             b_ptr = b_q.ctypes.data_as(ctypes.POINTER(ctypes.c_uint64))
@@ -448,8 +603,11 @@ class NativeRuntimeBridge:
         packed_c = np.ascontiguousarray(packed_2bit_weights, dtype=np.uint8)
         scales_c = np.ascontiguousarray(row_scales, dtype=np.float32)
         in_c = np.ascontiguousarray(input_vec, dtype=np.float32)
-        out_c = np.zeros(M, dtype=np.float32)
 
+        if self._leo_core_available and _leo_core is not None:
+            return _leo_core.tmac_gemv_2bit_f32(packed_c, scales_c, in_c, M, K)
+
+        out_c = np.zeros(M, dtype=np.float32)
         if self._keystone_lib is not None and hasattr(self._keystone_lib, "leo_tmac_ternary_gemv_avx2"):
             p_packed = packed_c.ctypes.data_as(ctypes.POINTER(ctypes.c_uint8))
             p_scales = scales_c.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
@@ -479,12 +637,15 @@ class NativeRuntimeBridge:
         self, weights: np.ndarray, seed: int, scale: float
     ) -> bool:
         """
-        Applies in-place Rademacher perturbation at AVX2 speed using Keystone C++ library.
+        Applies in-place Rademacher perturbation via leo_native_core (or Keystone C++ library).
         Returns True if native execution succeeded, False if CPU fallback should be used.
         """
-        if self._keystone_lib is None or not hasattr(self._keystone_lib, "leo_mezo_perturb_step_avx2"):
-            return False
         if not weights.flags["C_CONTIGUOUS"] or weights.dtype != np.float32:
+            return False
+        if self._leo_core_available and _leo_core is not None:
+            _leo_core.mezo_perturb_f32(weights, int(seed), float(scale))
+            return True
+        if self._keystone_lib is None or not hasattr(self._keystone_lib, "leo_mezo_perturb_step_avx2"):
             return False
         ptr = weights.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
         self._keystone_lib.leo_mezo_perturb_step_avx2(
@@ -497,15 +658,18 @@ class NativeRuntimeBridge:
 
     def fwht_butterfly_native(self, data: np.ndarray) -> bool:
         """
-        Applies in-place Fast Walsh-Hadamard Transform at AVX2 speed using Keystone C++ library.
+        Applies in-place Fast Walsh-Hadamard Transform via leo_native_core AVX2 (or Keystone).
         Returns True if native execution succeeded, False if CPU fallback should be used.
         """
-        if self._keystone_lib is None or not hasattr(self._keystone_lib, "leo_fwht_butterfly_avx2"):
-            return False
         if not data.flags["C_CONTIGUOUS"] or data.dtype != np.float32:
             return False
         d = data.size
         if d == 0 or (d & (d - 1)) != 0:
+            return False
+        if self._leo_core_available and _leo_core is not None:
+            _leo_core.fwht_f32(data)
+            return True
+        if self._keystone_lib is None or not hasattr(self._keystone_lib, "leo_fwht_butterfly_avx2"):
             return False
         ptr = data.ctypes.data_as(ctypes.POINTER(ctypes.c_float))
         self._keystone_lib.leo_fwht_butterfly_avx2(ptr, ctypes.c_size_t(d))
@@ -641,7 +805,8 @@ class NativeRuntimeBridge:
             "dense_blas_gemv_ms": round(dense_ms, 4),
             "measured_speedup_x": round(speedup, 2),
             "relative_error": round(rel_diff, 6),
-            "native_compiled": self._keystone_lib is not None,
+            "native_compiled": self.is_native_available(),
+            "native_backend": "leo_native_core" if self._leo_core_available else ("keystone" if self._keystone_lib is not None else "python_fallback"),
             "iterations": iterations,
         }
 
@@ -777,7 +942,10 @@ class NativeRuntimeBridge:
             "bitnet_path": self._bitnet_path,
             "native_keystone_compiled": bool(self._keystone_lib is not None),
             "keystone_compiler": self._keystone_compiler,
-            "target_cpu": "Intel Core i5-12450H",
-            "target_igpu": "Intel UHD Graphics (48 EUs)",
+            "leo_native_core_available": bool(self._leo_core_available),
+            "leo_native_core_binary": self._live_hw["leo_native_core_binary"],
+            "leo_native_core_isa": self._live_hw["isa"],
+            "target_cpu": self._live_hw["cpu_brand"],
+            "target_igpu": self._live_hw["igpu_name"],
         }
 
