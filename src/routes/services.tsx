@@ -97,7 +97,10 @@ function ServicesPage() {
 
       <div className="mt-16 grid gap-px bg-border md:grid-cols-2 lg:grid-cols-3">
         {services.map((service) => (
-          <article key={service.title} className="bg-background p-8 hover:bg-surface transition-colors">
+          <article
+            key={service.title}
+            className="bg-background p-8 hover:bg-surface transition-colors"
+          >
             <h2 className="font-display text-xl font-bold">{service.title}</h2>
             <p className="mt-3 text-sm text-muted-foreground leading-relaxed">{service.summary}</p>
             <ul className="mt-5 space-y-2 border-t border-border/60 pt-4 text-xs font-mono text-muted-foreground">

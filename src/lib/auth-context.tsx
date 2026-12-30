@@ -2,7 +2,13 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { useNavigate } from "@tanstack/react-router";
 import { getToken, setToken, leoJson, setUnauthorizedHandler } from "./leo-client";
 
-type User = { id?: string; email?: string; username?: string; role?: string; permissions?: string[] };
+type User = {
+  id?: string;
+  email?: string;
+  username?: string;
+  role?: string;
+  permissions?: string[];
+};
 
 type AuthState = {
   token: string | null;

@@ -74,8 +74,12 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     const siteUrl =
       (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/$/, "") ||
       "https://leoai-git-main-sivabalajihyper2006-3695s-projects.vercel.app";
-    const googleVerification = (import.meta.env.VITE_GOOGLE_SITE_VERIFICATION as string | undefined)?.trim();
-    const bingVerification = (import.meta.env.VITE_BING_SITE_VERIFICATION as string | undefined)?.trim();
+    const googleVerification = (
+      import.meta.env.VITE_GOOGLE_SITE_VERIFICATION as string | undefined
+    )?.trim();
+    const bingVerification = (
+      import.meta.env.VITE_BING_SITE_VERIFICATION as string | undefined
+    )?.trim();
     const structuredData = {
       "@context": "https://schema.org",
       "@graph": [
