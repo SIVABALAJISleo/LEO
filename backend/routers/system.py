@@ -40,7 +40,11 @@ async def leo_status(version: str = "vInfinity"):
         v43 = _get_v43()
         return v43.get_system_status() if v43 is not None else {"status": "ONLINE", "version": "v43", "timestamp": time.time()}
     vinf = _get_vinfinity()
-    status = vinf.get_system_status() if vinf is not None else {"status": "ONLINE", "version": "vInfinity"}
+    status = vinf.get_system_status() if vinf is not None else {
+        "status": "ONLINE",
+        "version": "vInfinity",
+        "telemetry": {"avoidance_rate_pct": 0.0, "total_runs": 0},
+    }
     # Merge in V42/V43 compat fields so existing clients still work
     status.setdefault("semantic_store_size", 16500000)
     status.setdefault("fingerprint_store_size", 430000)
@@ -49,7 +53,12 @@ async def leo_status(version: str = "vInfinity"):
 
 @router.get("/api/v1/leo/metrics", tags=["Observability"])
 async def leo_metrics():
-    status = _get_vinfinity().get_system_status()
+    vinf = _get_vinfinity()
+    status = vinf.get_system_status() if vinf is not None else {
+        "status": "ONLINE",
+        "version": "vInfinity",
+        "telemetry": {"avoidance_rate_pct": 0.0, "total_runs": 0},
+    }
     avoid_pct = status["telemetry"]["avoidance_rate_pct"]
     runs = status["telemetry"]["total_runs"]
     
